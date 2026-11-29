@@ -203,8 +203,6 @@ components:
           maxLength: 32000
         runtime:
           $ref: ./agents.yaml#/components/schemas/AgentRuntime
-        executionPolicy:
-          $ref: ./agents.yaml#/components/schemas/AgentExecutionPolicy
         modelId:
           type: string
           minLength: 1
@@ -244,8 +242,6 @@ components:
           maxLength: 32000
         runtime:
           $ref: ./agents.yaml#/components/schemas/AgentRuntime
-        executionPolicy:
-          $ref: ./agents.yaml#/components/schemas/AgentExecutionPolicy
         modelId:
           type: string
           minLength: 1

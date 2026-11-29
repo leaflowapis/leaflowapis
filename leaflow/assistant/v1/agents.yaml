@@ -131,15 +131,6 @@ components:
       enum:
         - hosted
         - external
-    AgentExecutionPolicy:
-      description: |-
-        `standard` allows the agent to run mutating platform/machine/vault operations within its IAM
-        permissions; `workflow_gated` physically blocks mutating external tool executions at runtime
-        unless the turn was dispatched by the workflow engine for an approved execution step.
-      type: string
-      enum:
-        - standard
-        - workflow_gated
     AgentWebhookResource:
       description: Inbound debounced HTTP webhook configuration for an agent or group lead.
       type: object
@@ -190,8 +181,6 @@ components:
           type: string
         runtime:
           $ref: "#/components/schemas/AgentRuntime"
-        executionPolicy:
-          $ref: "#/components/schemas/AgentExecutionPolicy"
         serviceAccountId:
           description: The IAM service account user id this agent acts as.
           type: string
@@ -253,7 +242,6 @@ components:
         - description
         - instructions
         - runtime
-        - executionPolicy
         - serviceAccountId
         - threadId
         - modelId
@@ -367,8 +355,6 @@ components:
           maxLength: 32000
         runtime:
           $ref: "#/components/schemas/AgentRuntime"
-        executionPolicy:
-          $ref: "#/components/schemas/AgentExecutionPolicy"
         modelId:
           type: string
           minLength: 1
@@ -414,8 +400,6 @@ components:
           maxLength: 32000
         runtime:
           $ref: "#/components/schemas/AgentRuntime"
-        executionPolicy:
-          $ref: "#/components/schemas/AgentExecutionPolicy"
         modelId:
           type: string
           minLength: 1

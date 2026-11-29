@@ -747,11 +747,6 @@ components:
             $ref: "#/components/schemas/WorkflowAssignee"
         quorum:
           $ref: "#/components/schemas/WorkflowQuorum"
-        requirePersonalUser:
-          description: |-
-            When true, only real personal IAM users (`owner_project_id == ""`) may approve or complete this node;
-            any service account or agent SA is rejected with 403 `SERVICE_ACCOUNT_FORBIDDEN`.
-          type: boolean
         slaSeconds:
           type: integer
           format: int64
@@ -781,6 +776,17 @@ components:
         - draft
         - published
         - superseded
+    WorkflowInFlightPolicy:
+      description: |-
+        Controls how existing in-flight runs on older revisions are handled when publishing or rolling back
+        a workflow revision: `keep_running` lets old runs finish on their pinned revision, `return_in_flight`
+        returns running runs to their initiators so resubmitting upgrades them to the new revision, and
+        `cancel_in_flight` immediately cancels all in-flight runs on older revisions.
+      type: string
+      enum:
+        - keep_running
+        - return_in_flight
+        - cancel_in_flight
     WorkflowRevisionResource:
       type: object
       properties:
@@ -794,8 +800,6 @@ components:
           minimum: 1
         state:
           $ref: "#/components/schemas/WorkflowRevisionState"
-        requirePersonalUser:
-          type: boolean
         inputSchema:
           $ref: "#/components/schemas/FormSchema"
         nodes:
@@ -818,7 +822,7 @@ components:
         changeSummary:
           type: string
         publishedBy:
-          description: IAM user id of the personal user who published this revision.
+          description: IAM user id that published this revision.
           type:
             - string
             - "null"
@@ -835,7 +839,6 @@ components:
         - workflowId
         - revision
         - state
-        - requirePersonalUser
         - inputSchema
         - nodes
         - minDurationSeconds
@@ -863,8 +866,6 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/WorkflowStatus"
-        requirePersonalUser:
-          type: boolean
         visibility:
           $ref: "#/components/schemas/WorkflowVisibility"
         activeRevision:
@@ -876,6 +877,11 @@ components:
             - integer
             - "null"
           format: int64
+        inFlightRunCount:
+          description: Number of currently non-terminal runs on this workflow.
+          type: integer
+          format: int64
+          minimum: 0
         minDurationSeconds:
           type: integer
           format: int64
@@ -919,10 +925,10 @@ components:
         - whenToUse
         - eligibilityRules
         - status
-        - requirePersonalUser
         - visibility
         - activeRevision
         - draftRevision
+        - inFlightRunCount
         - minDurationSeconds
         - maxDurationSeconds
         - canManage
@@ -966,8 +972,6 @@ components:
         eligibilityRules:
           type: string
           maxLength: 4000
-        requirePersonalUser:
-          type: boolean
         visibility:
           $ref: "#/components/schemas/WorkflowVisibility"
         inputSchema:
@@ -1004,8 +1008,6 @@ components:
             - disabled
             - active
             - archived
-        requirePersonalUser:
-          type: boolean
         visibility:
           $ref: "#/components/schemas/WorkflowVisibility"
         inputSchema:
@@ -1024,6 +1026,8 @@ components:
           maxLength: 2000
         wakeStakeholderAgents:
           type: boolean
+        inFlightPolicy:
+          $ref: "#/components/schemas/WorkflowInFlightPolicy"
       required:
         - changeSummary
       additionalProperties: false
@@ -1034,6 +1038,8 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+        inFlightPolicy:
+          $ref: "#/components/schemas/WorkflowInFlightPolicy"
       required:
         - changeSummary
       additionalProperties: false
@@ -1067,8 +1073,6 @@ components:
           type: string
         type:
           $ref: "#/components/schemas/WorkflowNodeType"
-        requirePersonalUser:
-          type: boolean
         willExecute:
           type: boolean
         skipReason:
@@ -1082,7 +1086,6 @@ components:
         - nodeId
         - name
         - type
-        - requirePersonalUser
         - willExecute
         - skipReason
         - slaSeconds
@@ -1096,8 +1099,6 @@ components:
         estimatedDurationSeconds:
           type: integer
           format: int64
-        hasPersonalUserApprovalOnPath:
-          type: boolean
         nodes:
           type: array
           items:
@@ -1105,7 +1106,6 @@ components:
       required:
         - revision
         - estimatedDurationSeconds
-        - hasPersonalUserApprovalOnPath
         - nodes
       additionalProperties: false
     WorkflowRunStatus:
@@ -1217,8 +1217,6 @@ components:
           type: string
         nodeType:
           $ref: "#/components/schemas/WorkflowNodeType"
-        requirePersonalUser:
-          type: boolean
         isCompensation:
           type: boolean
         attempt:
@@ -1267,7 +1265,6 @@ components:
         - nodeId
         - nodeName
         - nodeType
-        - requirePersonalUser
         - isCompensation
         - attempt
         - status
@@ -1340,6 +1337,10 @@ components:
         workflowRevision:
           type: integer
           format: int64
+        activeWorkflowRevision:
+          description: Current active published revision of the parent workflow (greater than workflowRevision when the workflow was updated after this run started).
+          type: integer
+          format: int64
         externalRef:
           type:
             - string
@@ -1408,6 +1409,7 @@ components:
         - workflowSlug
         - workflowName
         - workflowRevision
+        - activeWorkflowRevision
         - externalRef
         - title
         - status
@@ -1439,6 +1441,10 @@ components:
         workflowName:
           type: string
         workflowRevision:
+          type: integer
+          format: int64
+        activeWorkflowRevision:
+          description: Current active published revision of the parent workflow (greater than workflowRevision when the workflow was updated after this run started).
           type: integer
           format: int64
         externalRef:
@@ -1526,6 +1532,7 @@ components:
         - workflowSlug
         - workflowName
         - workflowRevision
+        - activeWorkflowRevision
         - externalRef
         - title
         - status
