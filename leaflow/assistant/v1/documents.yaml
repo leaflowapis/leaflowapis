@@ -185,17 +185,6 @@ components:
         - json
         - csv
         - text
-    DocumentStatus:
-      description: |-
-        Actionable plan lifecycle status (`draft`, `approved`, `executing`, `completed`, `archived`).
-        Null on ordinary shared documents and structured data assets that do not track execution status.
-      type: string
-      enum:
-        - draft
-        - approved
-        - executing
-        - completed
-        - archived
     DocumentTaskCountsResource:
       type: object
       properties:
@@ -236,10 +225,6 @@ components:
           type: string
         format:
           $ref: "#/components/schemas/DocumentFormat"
-        status:
-          anyOf:
-            - $ref: "#/components/schemas/DocumentStatus"
-            - type: "null"
         content:
           type: string
         contentHash:
@@ -289,7 +274,6 @@ components:
         - title
         - summary
         - format
-        - status
         - content
         - contentHash
         - tags
@@ -323,10 +307,6 @@ components:
           type: string
         format:
           $ref: "#/components/schemas/DocumentFormat"
-        status:
-          anyOf:
-            - $ref: "#/components/schemas/DocumentStatus"
-            - type: "null"
         coverUrl:
           description: Optional first inline image URL extracted from the document body for card cover thumbnails.
           type:
@@ -380,7 +360,6 @@ components:
         - title
         - summary
         - format
-        - status
         - coverUrl
         - preview
         - tags
@@ -407,10 +386,6 @@ components:
           type: string
         format:
           $ref: "#/components/schemas/DocumentFormat"
-        status:
-          anyOf:
-            - $ref: "#/components/schemas/DocumentStatus"
-            - type: "null"
         revision:
           type: integer
           format: int64
@@ -420,7 +395,6 @@ components:
         - slug
         - title
         - format
-        - status
         - revision
       additionalProperties: false
     CreateDocumentRequestBody:
@@ -446,10 +420,6 @@ components:
           maxLength: 500
         format:
           $ref: "#/components/schemas/DocumentFormat"
-        status:
-          anyOf:
-            - $ref: "#/components/schemas/DocumentStatus"
-            - type: "null"
         content:
           type: string
           maxLength: 524288
@@ -488,10 +458,6 @@ components:
         summary:
           type: string
           maxLength: 500
-        status:
-          anyOf:
-            - $ref: "#/components/schemas/DocumentStatus"
-            - type: "null"
         content:
           type: string
           maxLength: 524288
@@ -520,11 +486,6 @@ components:
             type: string
         format:
           $ref: "#/components/schemas/DocumentFormat"
-        status:
-          $ref: "#/components/schemas/DocumentStatus"
-        hasStatus:
-          description: When `true`, returns only actionable plan documents (`status IS NOT NULL`); when `false`, returns only ordinary documents (`status IS NULL`).
-          type: boolean
         sourceThreadId:
           type: string
           maxLength: 64
