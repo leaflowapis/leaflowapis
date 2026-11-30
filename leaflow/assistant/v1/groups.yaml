@@ -218,6 +218,13 @@ components:
           format: int64
           minimum: 1
           maximum: 300
+        disabledToolsets:
+          description: Optional built-in toolsets to disable for this group's 1:1 lead agent (`leaflow`, `web`, `fleet`, `compute`, `media`).
+          type: array
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: ./agents.yaml#/components/schemas/AgentToolset
       required:
         - slug
         - name
@@ -259,4 +266,11 @@ components:
           format: int64
           minimum: 1
           maximum: 300
+        disabledToolsets:
+          description: Replace disabled built-in toolsets for this group's lead agent (`[]` re-enables all built-in toolsets).
+          type: array
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: ./agents.yaml#/components/schemas/AgentToolset
       additionalProperties: false
