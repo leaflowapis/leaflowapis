@@ -1,0 +1,590 @@
+paths:
+  /v1/views/messages:
+    get:
+      summary: List messages in a mailbox view
+      description: |-
+        Returns lightweight message summaries for unified, single-mailbox, single-folder, starred,
+        or contact-correspondence views. Supports keyset pagination in both directions and anchored
+        deep-link windows.
+      operationId: list-view-messages
+      tags:
+        - Message
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: View scope to query.
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/ViewScope
+        - name: role
+          in: query
+          required: false
+          description: Folder role when `scope=unified` or `scope=mailbox`.
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/FolderRole
+        - name: mailbox_id
+          in: query
+          required: false
+          description: Mailbox identifier when `scope=mailbox`.
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: folder_id
+          in: query
+          required: false
+          description: Folder identifier when `scope=folder`.
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: contact_email
+          in: query
+          required: false
+          description: Counterparty email address when `scope=contact`.
+          explode: false
+          schema:
+            type: string
+            maxLength: 320
+        - name: category
+          in: query
+          required: false
+          description: Optional inbox category tab filter.
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/MessageCategory
+        - name: sort
+          in: query
+          required: false
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/ListSortMode
+        - name: anchor_id
+          in: query
+          required: false
+          description: Optional message ID to center an initial deep-link window around.
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: direction
+          in: query
+          required: false
+          description: Keyset traversal direction relative to `cursor`.
+          explode: false
+          schema:
+            type: string
+            enum:
+              - older
+              - newer
+            default: older
+        - name: include_category_counts
+          in: query
+          required: false
+          description: Include per-category unread counts for the current view.
+          explode: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Cursor
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Limit
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageListResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/search:
+    get:
+      summary: Search messages across accessible mailboxes
+      description: |-
+        Full-text and structured search supporting Gmail-style operators (`from:`, `to:`,
+        `subject:`, `has:attachment`, `is:unread`, `is:read`, `is:flagged`). Results are always
+        restricted to mailboxes the caller is authorized to read.
+      operationId: search-messages
+      tags:
+        - Message
+      parameters:
+        - name: q
+          in: query
+          required: true
+          explode: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+        - name: mailbox_id
+          in: query
+          required: false
+          description: Restrict search to a single mailbox.
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: starred_only
+          in: query
+          required: false
+          explode: false
+          schema:
+            type: boolean
+            default: false
+        - name: sort
+          in: query
+          required: false
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/SearchSortMode
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Cursor
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Limit
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageListResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages:send:
+    post:
+      summary: Send or reply to an email from an authorized mailbox
+      description: |-
+        Sends an email through either a connected external SMTP account or an authorized hosted
+        mailbox. Outbound delivery from a hosted mailbox applies project billing and sending
+        limits. Attachments must be uploaded first via `upload-attachment`.
+      operationId: send-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKeyHeader
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/SendMessageRequestBody
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageDetailResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages:batchRead:
+    post:
+      summary: Batch mark messages read or unread
+      operationId: batch-read-messages
+      tags:
+        - Message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/BatchReadRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/BatchAffectedResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages:batchMove:
+    post:
+      summary: Batch move messages to a target folder
+      operationId: batch-move-messages
+      tags:
+        - Message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/BatchMoveRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/BatchAffectedResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages:batchDelete:
+    post:
+      summary: Batch move messages to Trash or permanently delete
+      operationId: batch-delete-messages
+      tags:
+        - Message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/BatchDeleteRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/BatchAffectedResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/drafts:
+    post:
+      summary: Save or update a draft message
+      operationId: save-draft
+      tags:
+        - Message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/SaveDraftRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageDetailResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/drafts/{draftId}:
+    delete:
+      summary: Discard a draft message and its attachments
+      operationId: delete-draft
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/DraftIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:
+    get:
+      summary: Get message detail and thread context
+      operationId: get-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - name: include_thread
+          in: query
+          required: false
+          explode: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageDetailResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+    delete:
+      summary: Move a message to Trash or permanently delete it
+      operationId: delete-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - name: permanent
+          in: query
+          required: false
+          explode: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/DeleteMessageResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/render:
+    get:
+      summary: Render sanitized HTML body for sandboxed display
+      description: |-
+        Returns sanitized HTML with image-proxy policies applied, suitable for rendering inside a
+        cross-origin sandbox frame. Optionally returns the cached bilingual translation for `lang`.
+      operationId: render-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - name: direct
+          in: query
+          required: false
+          description: Load external images directly without proxying for this render only.
+          explode: false
+          schema:
+            type: boolean
+            default: false
+        - name: lang
+          in: query
+          required: false
+          description: Optional ISO 639-1 target language for cached translated HTML.
+          explode: false
+          schema:
+            type: string
+            maxLength: 16
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/RenderMessageResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/headers:
+    get:
+      summary: Get raw RFC 5322 headers for a message
+      operationId: get-message-headers
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageHeadersResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/raw:
+    get:
+      summary: Download raw RFC 5322 .eml message source
+      operationId: download-message-raw
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            message/rfc822:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:retry:
+    post:
+      summary: Retry sending a failed outbound message
+      operationId: retry-failed-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageDetailResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:read:
+    post:
+      summary: Mark a message as read
+      operationId: mark-message-read
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:unread:
+    post:
+      summary: Mark a message as unread
+      operationId: mark-message-unread
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:flag:
+    post:
+      summary: Toggle flagged/starred state on a message
+      operationId: update-message-flag
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/UpdateFlagRequestBody
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:move:
+    post:
+      summary: Move a message to another folder
+      operationId: move-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/MoveMessageRequestBody
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:restore:
+    post:
+      summary: Restore a message from Trash to its previous folder
+      operationId: restore-message
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/image-policy:
+    patch:
+      summary: Update per-message image loading overrides
+      operationId: update-message-image-policy
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/UpdateMessageImagePolicyRequestBody
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:mdn:
+    post:
+      summary: Send or ignore a read receipt (MDN) request
+      operationId: respond-message-mdn
+      tags:
+        - Message
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/RespondMdnRequestBody
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/mailboxes/{mailboxId}/attachments:
+    post:
+      summary: Upload an email attachment for drafts or outbound sends
+      operationId: upload-attachment
+      tags:
+        - Attachment
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MailboxIdPath
+        - $ref: ./openapi.yaml#/components/parameters/FilenameQuery
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/octet-stream
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/AttachmentResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/attachments/{attachmentId}/content:
+    get:
+      summary: Download or display an email attachment
+      operationId: download-attachment
+      tags:
+        - Attachment
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - $ref: ./openapi.yaml#/components/parameters/AttachmentIdPath
+        - $ref: ./openapi.yaml#/components/parameters/InlineQuery
+      responses:
+        "200":
+          description: OK
+          headers:
+            Content-Disposition:
+              description: "`inline` when requested and safe for the detected content type, `attachment` otherwise."
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/draft-attachments/{attachmentId}:
+    delete:
+      summary: Delete an unreferenced or draft attachment to reclaim storage
+      operationId: delete-draft-attachment
+      tags:
+        - Attachment
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/AttachmentIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error

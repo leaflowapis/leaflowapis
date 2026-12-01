@@ -1,0 +1,239 @@
+paths:
+  /v1/highlights:
+    get:
+      summary: List extracted highlights across accessible mailboxes
+      description: Returns verification codes, billing/order alerts, important links, and security notices extracted from messages.
+      operationId: list-highlights
+      tags:
+        - Intelligence
+      parameters:
+        - name: type
+          in: query
+          required: false
+          explode: false
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/HighlightType
+        - name: recent_only
+          in: query
+          required: false
+          description: Restrict to the last 24 hours for the empty-reader quick digest.
+          explode: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Cursor
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Limit
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/HighlightListResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/events/upcoming:
+    get:
+      summary: List upcoming calendar events extracted from messages
+      operationId: list-upcoming-events
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ../../../type/v1/pagination.yaml#/components/parameters/Limit
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageEventListResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:translate:
+    post:
+      summary: Request asynchronous bilingual translation for a message
+      operationId: translate-message
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/TranslateMessageRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/TranslationStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/translation:
+    get:
+      summary: Get translation progress for a message
+      operationId: get-translation-status
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - name: lang
+          in: query
+          required: true
+          explode: false
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 16
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/TranslationStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:detectLanguage:
+    post:
+      summary: Detect and persist the primary language of a message
+      operationId: detect-message-language
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/DetectLanguageResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:classify:
+    post:
+      summary: Trigger highlight extraction on a message
+      operationId: classify-message
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ClassificationStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/classification:
+    get:
+      summary: Get highlight extraction status for a message
+      operationId: get-classification-status
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ClassificationStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:recategorize:
+    post:
+      summary: Recategorize a message and optionally save a sender or domain rule
+      operationId: recategorize-message
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./openapi.yaml#/components/schemas/RecategorizeMessageRequestBody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/RecategorizeMessageResponseBody
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}:extractEvents:
+    post:
+      summary: Trigger calendar event extraction on a message
+      operationId: extract-message-events
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageEventsStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/events:
+    get:
+      summary: Get extracted calendar events for a message
+      operationId: get-message-events-status
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/MessageEventsStatusResource
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/events/{eventId}/calendar.ics:
+    get:
+      summary: Download an extracted event as an iCalendar (.ics) file
+      operationId: download-event-ics
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - $ref: ./openapi.yaml#/components/parameters/EventIdPath
+      responses:
+        "200":
+          description: OK
+          content:
+            text/calendar:
+              schema:
+                type: string
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
+  /v1/messages/{messageId}/events/{eventId}:
+    delete:
+      summary: Dismiss an extracted calendar event
+      operationId: delete-message-event
+      tags:
+        - Intelligence
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/MessageIdPath
+        - $ref: ./openapi.yaml#/components/parameters/EventIdPath
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: ./openapi.yaml#/components/responses/Error
