@@ -1,5 +1,5 @@
 paths:
-  /v1/bootstrap:
+  /api/v1/bootstrap:
     get:
       summary: Load workspace bootstrap state
       description: |-
@@ -18,7 +18,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/BootstrapResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/entitlements:
+  /api/v1/entitlements:
     get:
       summary: Get active mail entitlements and quotas
       description: |-

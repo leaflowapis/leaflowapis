@@ -22,8 +22,8 @@ info:
       settings are stored per authenticated user so multiple authorized members can view shared
       hosted mailboxes independently.
     - **Pre-uploaded attachments**: Upload attachment bytes to
-      `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
-      `save-draft` or `send-message`.
+      `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+      `create-draft`, `update-draft`, or `send-message`.
 servers:
   - url: https://api.cm.tn
     description: Leaflow Webmail API
@@ -34,177 +34,165 @@ tags:
     description: Workspace initialization and entitlement discovery.
   - name: Mailbox
     description: Connected external mailboxes, authorized hosted mailboxes, settings, and forwarding.
-  - name: External Account
+  - name: ExternalAccount
     description: External IMAP/SMTP connection setup, health checks, and sync acceleration.
   - name: Folder
     description: Folder management and sidebar favorites.
   - name: Message
-    description: Message listing, search, rendering, sending, drafts, and batch mutations.
+    description: Structured message queries, search, rendering, sending, drafts, and batch mutations.
   - name: Attachment
     description: Attachment upload, download, and draft attachment cleanup.
   - name: Intelligence
     description: Highlights, extracted calendar events, categorization, and bilingual translation.
   - name: Settings
-    description: User preferences, image proxy rules, category rules, storage quota, and avatars.
+    description: User preferences, image proxy rules, category rules, storage usage, and avatars.
   - name: Push
     description: Browser Web Push (VAPID) subscription management.
   - name: Media
-    description: Authenticated proxied message images and cached sender avatars.
+    description: Authenticated proxied message images.
   - name: Public
     description: Unauthenticated public endpoints protected by capability tokens or content hashes.
 paths:
-  /v1/bootstrap:
-    $ref: ./bootstrap.yaml#/paths/~1v1~1bootstrap
-  /v1/entitlements:
-    $ref: ./bootstrap.yaml#/paths/~1v1~1entitlements
-  /v1/mailboxes:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes
-  /v1/mailboxes:reorder:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes:reorder
-  /v1/mailboxes/{mailboxId}/prefs:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1prefs
-  /v1/mailboxes/{mailboxId}/settings:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1settings
-  /v1/mailboxes/{mailboxId}/folders:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1folders
-  /v1/mailboxes/{mailboxId}/folders:reorder:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1folders:reorder
-  /v1/mailboxes/{mailboxId}/folders/{folderId}:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1folders~1{folderId}
-  /v1/folders/{folderId}:markAllRead:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1folders~1{folderId}:markAllRead
-  /v1/favorites:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1favorites
-  /v1/favorites:reorder:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1favorites:reorder
-  /v1/favorites/{folderId}:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1favorites~1{folderId}
-  /v1/mailboxes/{mailboxId}/forward-targets:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1forward-targets
-  /v1/mailboxes/{mailboxId}/forward-targets/{targetId}:resend:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1forward-targets~1{targetId}:resend
-  /v1/mailboxes/{mailboxId}/forward-targets/{targetId}:
-    $ref: ./mailboxes.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1forward-targets~1{targetId}
-  /v1/external-accounts:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts
-  /v1/external-accounts:testConnection:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts:testConnection
-  /v1/external-accounts:boostAll:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts:boostAll
-  /v1/external-accounts/{mailboxId}:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts~1{mailboxId}
-  /v1/external-accounts/{mailboxId}:forceSync:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts~1{mailboxId}:forceSync
-  /v1/external-accounts/{mailboxId}:boost:
-    $ref: ./external-accounts.yaml#/paths/~1v1~1external-accounts~1{mailboxId}:boost
-  /v1/views/messages:
-    $ref: ./messages.yaml#/paths/~1v1~1views~1messages
-  /v1/messages/search:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1search
-  /v1/messages:send:
-    $ref: ./messages.yaml#/paths/~1v1~1messages:send
-  /v1/messages:batchRead:
-    $ref: ./messages.yaml#/paths/~1v1~1messages:batchRead
-  /v1/messages:batchMove:
-    $ref: ./messages.yaml#/paths/~1v1~1messages:batchMove
-  /v1/messages:batchDelete:
-    $ref: ./messages.yaml#/paths/~1v1~1messages:batchDelete
-  /v1/drafts:
-    $ref: ./messages.yaml#/paths/~1v1~1drafts
-  /v1/drafts/{draftId}:
-    $ref: ./messages.yaml#/paths/~1v1~1drafts~1{draftId}
-  /v1/messages/{messageId}:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}
-  /v1/messages/{messageId}/render:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}~1render
-  /v1/messages/{messageId}/headers:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}~1headers
-  /v1/messages/{messageId}/raw:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}~1raw
-  /v1/messages/{messageId}:retry:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:retry
-  /v1/messages/{messageId}:read:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:read
-  /v1/messages/{messageId}:unread:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:unread
-  /v1/messages/{messageId}:flag:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:flag
-  /v1/messages/{messageId}:move:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:move
-  /v1/messages/{messageId}:restore:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:restore
-  /v1/messages/{messageId}/image-policy:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}~1image-policy
-  /v1/messages/{messageId}:mdn:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}:mdn
-  /v1/mailboxes/{mailboxId}/attachments:
-    $ref: ./messages.yaml#/paths/~1v1~1mailboxes~1{mailboxId}~1attachments
-  /v1/messages/{messageId}/attachments/{attachmentId}/content:
-    $ref: ./messages.yaml#/paths/~1v1~1messages~1{messageId}~1attachments~1{attachmentId}~1content
-  /v1/draft-attachments/{attachmentId}:
-    $ref: ./messages.yaml#/paths/~1v1~1draft-attachments~1{attachmentId}
-  /v1/highlights:
-    $ref: ./ai.yaml#/paths/~1v1~1highlights
-  /v1/events/upcoming:
-    $ref: ./ai.yaml#/paths/~1v1~1events~1upcoming
-  /v1/messages/{messageId}:translate:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}:translate
-  /v1/messages/{messageId}/translation:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}~1translation
-  /v1/messages/{messageId}:detectLanguage:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}:detectLanguage
-  /v1/messages/{messageId}:classify:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}:classify
-  /v1/messages/{messageId}/classification:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}~1classification
-  /v1/messages/{messageId}:recategorize:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}:recategorize
-  /v1/messages/{messageId}:extractEvents:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}:extractEvents
-  /v1/messages/{messageId}/events:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}~1events
-  /v1/messages/{messageId}/events/{eventId}/calendar.ics:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}~1events~1{eventId}~1calendar.ics
-  /v1/messages/{messageId}/events/{eventId}:
-    $ref: ./ai.yaml#/paths/~1v1~1messages~1{messageId}~1events~1{eventId}
-  /v1/preferences:
-    $ref: ./settings.yaml#/paths/~1v1~1preferences
-  /v1/calendar/token:
-    $ref: ./settings.yaml#/paths/~1v1~1calendar~1token
-  /v1/calendar/token:reset:
-    $ref: ./settings.yaml#/paths/~1v1~1calendar~1token:reset
-  /v1/image-proxy-rules:
-    $ref: ./settings.yaml#/paths/~1v1~1image-proxy-rules
-  /v1/image-proxy-rules/{ruleId}:
-    $ref: ./settings.yaml#/paths/~1v1~1image-proxy-rules~1{ruleId}
-  /v1/sender-category-rules:
-    $ref: ./settings.yaml#/paths/~1v1~1sender-category-rules
-  /v1/sender-category-rules/{ruleId}:
-    $ref: ./settings.yaml#/paths/~1v1~1sender-category-rules~1{ruleId}
-  /v1/storage:
-    $ref: ./settings.yaml#/paths/~1v1~1storage
-  /v1/avatar:
-    $ref: ./settings.yaml#/paths/~1v1~1avatar
-  /v1/avatar:gravatar:
-    $ref: ./settings.yaml#/paths/~1v1~1avatar:gravatar
-  /v1/push/vapid-public-key:
-    $ref: ./settings.yaml#/paths/~1v1~1push~1vapid-public-key
-  /v1/push/subscriptions:
-    $ref: ./settings.yaml#/paths/~1v1~1push~1subscriptions
-  /v1/push:test:
-    $ref: ./settings.yaml#/paths/~1v1~1push:test
-  /v1/proxied-images/{hash}:
-    $ref: ./settings.yaml#/paths/~1v1~1proxied-images~1{hash}
-  /v1/sender-avatars/{hash}:
-    $ref: ./settings.yaml#/paths/~1v1~1sender-avatars~1{hash}
-  /v1/calendar/{token}.ics:
-    $ref: ./public.yaml#/paths/~1v1~1calendar~1{token}.ics
-  /v1/forward-verify/{token}:
-    $ref: ./public.yaml#/paths/~1v1~1forward-verify~1{token}
-  /v1/avatars/{hash}:
-    $ref: ./public.yaml#/paths/~1v1~1avatars~1{hash}
-  /v1/user-avatars/{userId}:
-    $ref: ./public.yaml#/paths/~1v1~1user-avatars~1{userId}
+  /api/v1/bootstrap:
+    $ref: ./bootstrap.yaml#/paths/~1api~1v1~1bootstrap
+  /api/v1/entitlements:
+    $ref: ./bootstrap.yaml#/paths/~1api~1v1~1entitlements
+  /api/v1/mailboxes:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes
+  /api/v1/mailboxes:reorder:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes:reorder
+  /api/v1/mailboxes/{mailboxId}:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}
+  /api/v1/mailboxes/{mailboxId}/preferences:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1preferences
+  /api/v1/mailboxes/{mailboxId}/folders:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1folders
+  /api/v1/mailboxes/{mailboxId}/folders:reorder:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1folders:reorder
+  /api/v1/mailboxes/{mailboxId}/folders/{folderId}:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1folders~1{folderId}
+  /api/v1/mailboxes/{mailboxId}/folders/{folderId}:markAllRead:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1folders~1{folderId}:markAllRead
+  /api/v1/favorites:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1favorites
+  /api/v1/favorites:reorder:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1favorites:reorder
+  /api/v1/favorites/{favoriteId}:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1favorites~1{favoriteId}
+  /api/v1/mailboxes/{mailboxId}/forward-targets:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1forward-targets
+  /api/v1/mailboxes/{mailboxId}/forward-targets/{targetId}:resend:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1forward-targets~1{targetId}:resend
+  /api/v1/mailboxes/{mailboxId}/forward-targets/{targetId}:
+    $ref: ./mailboxes.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1forward-targets~1{targetId}
+  /api/v1/external-accounts:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts
+  /api/v1/external-accounts:testConnection:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts:testConnection
+  /api/v1/external-accounts:batchBoost:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts:batchBoost
+  /api/v1/external-accounts/{accountId}:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts~1{accountId}
+  /api/v1/external-accounts/{accountId}:sync:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts~1{accountId}:sync
+  /api/v1/external-accounts/{accountId}:boost:
+    $ref: ./external-accounts.yaml#/paths/~1api~1v1~1external-accounts~1{accountId}:boost
+  /api/v1/messages:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages
+  /api/v1/messages:send:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages:send
+  /api/v1/messages:batchUpdate:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages:batchUpdate
+  /api/v1/messages:batchDelete:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages:batchDelete
+  /api/v1/drafts:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1drafts
+  /api/v1/drafts/{draftId}:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1drafts~1{draftId}
+  /api/v1/messages/{messageId}:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}
+  /api/v1/messages/{messageId}:render:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}:render
+  /api/v1/messages/{messageId}/headers:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}~1headers
+  /api/v1/messages/{messageId}/raw:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}~1raw
+  /api/v1/messages/{messageId}:retry:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}:retry
+  /api/v1/messages/{messageId}:restore:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}:restore
+  /api/v1/messages/{messageId}:respondMdn:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}:respondMdn
+  /api/v1/mailboxes/{mailboxId}/attachments:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1attachments
+  /api/v1/mailboxes/{mailboxId}/attachments/{attachmentId}:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1mailboxes~1{mailboxId}~1attachments~1{attachmentId}
+  /api/v1/messages/{messageId}/attachments/{attachmentId}/content:
+    $ref: ./messages.yaml#/paths/~1api~1v1~1messages~1{messageId}~1attachments~1{attachmentId}~1content
+  /api/v1/highlights:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1highlights
+  /api/v1/events:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1events
+  /api/v1/messages/{messageId}:translate:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}:translate
+  /api/v1/messages/{messageId}/translation:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}~1translation
+  /api/v1/messages/{messageId}:detectLanguage:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}:detectLanguage
+  /api/v1/messages/{messageId}:classify:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}:classify
+  /api/v1/messages/{messageId}/classification:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}~1classification
+  /api/v1/messages/{messageId}:recategorize:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}:recategorize
+  /api/v1/messages/{messageId}:extractEvents:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}:extractEvents
+  /api/v1/messages/{messageId}/events:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}~1events
+  /api/v1/messages/{messageId}/events/{eventId}/ics:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}~1events~1{eventId}~1ics
+  /api/v1/messages/{messageId}/events/{eventId}:
+    $ref: ./ai.yaml#/paths/~1api~1v1~1messages~1{messageId}~1events~1{eventId}
+  /api/v1/preferences:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1preferences
+  /api/v1/calendar/token:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1calendar~1token
+  /api/v1/calendar/token:rotate:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1calendar~1token:rotate
+  /api/v1/image-proxy-rules:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1image-proxy-rules
+  /api/v1/image-proxy-rules/{ruleId}:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1image-proxy-rules~1{ruleId}
+  /api/v1/sender-category-rules:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1sender-category-rules
+  /api/v1/sender-category-rules/{ruleId}:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1sender-category-rules~1{ruleId}
+  /api/v1/usage:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1usage
+  /api/v1/avatar:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1avatar
+  /api/v1/avatar:syncGravatar:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1avatar:syncGravatar
+  /api/v1/push/vapid-public-key:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1push~1vapid-public-key
+  /api/v1/push/subscriptions:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1push~1subscriptions
+  /api/v1/push/subscriptions:unsubscribe:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1push~1subscriptions:unsubscribe
+  /api/v1/push:test:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1push:test
+  /api/v1/proxied-images/{hash}:
+    $ref: ./settings.yaml#/paths/~1api~1v1~1proxied-images~1{hash}
+  /api/v1/calendar-feeds/{token}/calendar.ics:
+    $ref: ./public.yaml#/paths/~1api~1v1~1calendar-feeds~1{token}~1calendar.ics
+  /api/v1/forward-verifications/{token}:
+    $ref: ./public.yaml#/paths/~1api~1v1~1forward-verifications~1{token}
+  /api/v1/forward-verifications/{token}:confirm:
+    $ref: ./public.yaml#/paths/~1api~1v1~1forward-verifications~1{token}:confirm
+  /api/v1/avatars/{hash}:
+    $ref: ./public.yaml#/paths/~1api~1v1~1avatars~1{hash}
+  /api/v1/users/{userId}/avatar:
+    $ref: ./public.yaml#/paths/~1api~1v1~1users~1{userId}~1avatar
 components:
   securitySchemes:
     accessTokenAuth:
@@ -225,11 +213,27 @@ components:
       schema:
         type: string
         format: uuid
+    AccountIdPath:
+      name: accountId
+      in: path
+      required: true
+      description: External account identifier (equals `MailboxResource.id` for external mailboxes).
+      schema:
+        type: string
+        format: uuid
     FolderIdPath:
       name: folderId
       in: path
       required: true
       description: Folder identifier.
+      schema:
+        type: string
+        format: uuid
+    FavoriteIdPath:
+      name: favoriteId
+      in: path
+      required: true
+      description: Sidebar favorite identifier.
       schema:
         type: string
         format: uuid
@@ -367,10 +371,20 @@ components:
     ExternalProvider:
       type: string
       enum:
-        - imap
         - gmail
         - outlook
-        - generic
+        - qq
+        - "163"
+        - "126"
+        - yeah
+        - icloud
+        - fastmail
+        - yahoo
+        - zoho
+        - exmail_qq
+        - feishu
+        - aliyun
+        - custom
     ExternalAuthType:
       type: string
       enum:
@@ -380,15 +394,15 @@ components:
       type: string
       enum:
         - pending
-        - active
-        - needs_attention
-        - disabled
+        - syncing
+        - idle
+        - error
     EncryptionMode:
       type: string
       enum:
-        - none
-        - tls
+        - ssl
         - starttls
+        - none
     OutboundStatus:
       type: string
       enum:
@@ -402,11 +416,6 @@ components:
         - complaint
         - bounce_rate
         - operator
-    SpamFilterMode:
-      type: string
-      enum:
-        - standard
-        - strict
     FolderRole:
       type: string
       enum:
@@ -416,14 +425,6 @@ components:
         - trash
         - spam
         - archive
-    ViewScope:
-      type: string
-      enum:
-        - unified
-        - mailbox
-        - folder
-        - starred
-        - contact
     MessageDirection:
       type: string
       enum:
@@ -456,22 +457,57 @@ components:
       type: string
       enum:
         - primary
-        - transactions
         - updates
         - promotions
-    ListSortMode:
+        - social
+        - forums
+        - newsletters
+    MessageSortField:
       type: string
       enum:
-        - date
+        - received_at
         - from
-        - has_attachment
-    SearchSortMode:
+        - size_bytes
+    MessageSort:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+      properties:
+        field:
+          $ref: "#/components/schemas/MessageSortField"
+        direction:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/SortDirection
+    HighlightSortField:
       type: string
       enum:
-        - relevance
-        - date
-        - from
-        - has_attachment
+        - created_at
+        - received_at
+    HighlightSort:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+      properties:
+        field:
+          $ref: "#/components/schemas/HighlightSortField"
+        direction:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/SortDirection
+    EventSortField:
+      type: string
+      enum:
+        - starts_at
+        - created_at
+    EventSort:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+      properties:
+        field:
+          $ref: "#/components/schemas/EventSortField"
+        direction:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/SortDirection
     ReplyScope:
       type: string
       enum:
@@ -493,7 +529,7 @@ components:
       enum:
         - block
         - proxy
-        - raw
+        - direct
     ImageProxyRuleMatchType:
       type: string
       enum:
@@ -607,9 +643,6 @@ components:
         - events_enabled
         - timezone
         - preferred_locale
-        - archive_after_days
-        - draft_prune_days
-        - unified_role_order
       additionalProperties: false
       properties:
         default_reply_scope:
@@ -645,22 +678,9 @@ components:
           type:
             - string
             - "null"
-        archive_after_days:
-          type:
-            - integer
-            - "null"
-          format: int64
-        draft_prune_days:
-          type:
-            - integer
-            - "null"
-          format: int64
-        unified_role_order:
-          type: array
-          items:
-            $ref: "#/components/schemas/FolderRole"
     UpdatePreferencesRequestBody:
       type: object
+      minProperties: 1
       additionalProperties: false
       properties:
         default_reply_scope:
@@ -699,26 +719,6 @@ components:
             - string
             - "null"
           maxLength: 16
-        archive_after_days:
-          type:
-            - integer
-            - "null"
-          format: int64
-          minimum: 0
-          maximum: 3650
-        draft_prune_days:
-          type:
-            - integer
-            - "null"
-          format: int64
-          minimum: 0
-          maximum: 3650
-        unified_role_order:
-          type: array
-          minItems: 1
-          maxItems: 6
-          items:
-            $ref: "#/components/schemas/FolderRole"
     MailboxProjectInfo:
       type: object
       required:
@@ -745,7 +745,6 @@ components:
         - pause_reason
         - forwarding_enabled
         - forwarding_verified
-        - spam_filter_mode
       additionalProperties: false
       properties:
         project:
@@ -759,15 +758,13 @@ components:
         outbound_status:
           $ref: "#/components/schemas/OutboundStatus"
         pause_reason:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/PauseReason"
             - type: "null"
         forwarding_enabled:
           type: boolean
         forwarding_verified:
           type: boolean
-        spam_filter_mode:
-          $ref: "#/components/schemas/SpamFilterMode"
     MailboxExternalInfo:
       type: object
       required:
@@ -804,7 +801,7 @@ components:
             - "null"
           format: int64
         imap_encryption:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EncryptionMode"
             - type: "null"
         smtp_host:
@@ -817,7 +814,7 @@ components:
             - "null"
           format: int64
         smtp_encryption:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EncryptionMode"
             - type: "null"
         supports_idle:
@@ -842,7 +839,7 @@ components:
           type: boolean
         forward_keep_local:
           type: boolean
-    MailboxPrefsResource:
+    MailboxPreferencesResource:
       type: object
       required:
         - mailbox_id
@@ -880,7 +877,7 @@ components:
         - storage_bytes
         - unread_count
         - permissions
-        - prefs
+        - preferences
         - created_at
       additionalProperties: false
       properties:
@@ -929,8 +926,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MailboxPermission"
-        prefs:
-          $ref: "#/components/schemas/MailboxPrefsResource"
+        preferences:
+          $ref: "#/components/schemas/MailboxPreferencesResource"
         hosted:
           $ref: "#/components/schemas/MailboxHostedInfo"
         external:
@@ -961,8 +958,9 @@ components:
           items:
             type: string
             format: uuid
-    UpdateMailboxPrefsRequestBody:
+    UpdateMailboxPreferencesRequestBody:
       type: object
+      minProperties: 1
       additionalProperties: false
       properties:
         sort_order:
@@ -975,8 +973,9 @@ components:
           type: boolean
         pinned:
           type: boolean
-    UpdateMailboxSettingsRequestBody:
+    UpdateMailboxRequestBody:
       type: object
+      minProperties: 1
       additionalProperties: false
       properties:
         display_name:
@@ -1015,8 +1014,6 @@ components:
           type: boolean
         inbound_enabled:
           type: boolean
-        spam_filter_mode:
-          $ref: "#/components/schemas/SpamFilterMode"
     FolderResource:
       type: object
       required:
@@ -1041,7 +1038,7 @@ components:
         delimiter:
           type: string
         role:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/FolderRole"
             - type: "null"
         message_count:
@@ -1075,7 +1072,7 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-    RenameFolderRequestBody:
+    UpdateFolderRequestBody:
       type: object
       required:
         - name
@@ -1123,7 +1120,7 @@ components:
         name:
           type: string
         role:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/FolderRole"
             - type: "null"
         label:
@@ -1154,10 +1151,10 @@ components:
     ReorderFavoritesRequestBody:
       type: object
       required:
-        - folder_ids
+        - favorite_ids
       additionalProperties: false
       properties:
-        folder_ids:
+        favorite_ids:
           type: array
           minItems: 1
           maxItems: 200
@@ -1281,7 +1278,7 @@ components:
           minimum: 1
           maximum: 65535
         smtp_encryption:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EncryptionMode"
             - type: "null"
     TestExternalConnectionRequestBody:
@@ -1329,7 +1326,7 @@ components:
           minimum: 1
           maximum: 65535
         smtp_encryption:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EncryptionMode"
             - type: "null"
     TestExternalConnectionResponseBody:
@@ -1355,6 +1352,7 @@ components:
             - "null"
     UpdateExternalAccountRequestBody:
       type: object
+      minProperties: 1
       additionalProperties: false
       properties:
         display_name:
@@ -1391,7 +1389,7 @@ components:
           minimum: 1
           maximum: 65535
         smtp_encryption:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EncryptionMode"
             - type: "null"
     BoostResponseBody:
@@ -1400,6 +1398,19 @@ components:
         - boost_until
       additionalProperties: false
       properties:
+        boost_until:
+          type: string
+          format: date-time
+    SyncExternalAccountResponseBody:
+      type: object
+      required:
+        - queued_at
+        - boost_until
+      additionalProperties: false
+      properties:
+        queued_at:
+          type: string
+          format: date-time
         boost_until:
           type: string
           format: date-time
@@ -1441,16 +1452,14 @@ components:
       type: object
       required:
         - primary
-        - transactions
         - updates
         - promotions
+        - social
+        - forums
+        - newsletters
       additionalProperties: false
       properties:
         primary:
-          type: integer
-          format: int64
-          minimum: 0
-        transactions:
           type: integer
           format: int64
           minimum: 0
@@ -1459,6 +1468,18 @@ components:
           format: int64
           minimum: 0
         promotions:
+          type: integer
+          format: int64
+          minimum: 0
+        social:
+          type: integer
+          format: int64
+          minimum: 0
+        forums:
+          type: integer
+          format: int64
+          minimum: 0
+        newsletters:
           type: integer
           format: int64
           minimum: 0
@@ -1704,12 +1725,152 @@ components:
       type: object
       required:
         - items
+        - pagination
       additionalProperties: false
       properties:
         items:
           type: array
           items:
             $ref: "#/components/schemas/MessageEventResource"
+        pagination:
+          $ref: "#/components/schemas/CursorPagination"
+    MessageQueryRequestBody:
+      description: Structured query and search conditions for messages, combined with AND.
+      type: object
+      additionalProperties: false
+      properties:
+        cursor:
+          type: string
+          maxLength: 512
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 50
+        q:
+          description: Optional full-text search query supporting operators (`from:`, `to:`, `subject:`, `has:attachment`, `is:unread`, `is:read`, `is:flagged`).
+          type: string
+          minLength: 1
+          maxLength: 500
+        mailbox_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        folder_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        folder_roles:
+          type: array
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/FolderRole"
+        categories:
+          type: array
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/MessageCategory"
+        contact_email:
+          type: string
+          minLength: 1
+          maxLength: 320
+        flagged:
+          type: boolean
+        seen:
+          type: boolean
+        has_attachments:
+          type: boolean
+        received_at:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/TimestampRange
+        include_category_counts:
+          type: boolean
+          default: false
+        order_by:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/MessageSort"
+    HighlightQueryRequestBody:
+      description: Structured query conditions for extracted highlights, combined with AND.
+      type: object
+      additionalProperties: false
+      properties:
+        cursor:
+          type: string
+          maxLength: 512
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 50
+        types:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/HighlightType"
+        mailbox_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        created_at:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/TimestampRange
+        order_by:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/HighlightSort"
+    EventQueryRequestBody:
+      description: Structured query conditions for extracted calendar events, combined with AND.
+      type: object
+      additionalProperties: false
+      properties:
+        cursor:
+          type: string
+          maxLength: 512
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 50
+        mailbox_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        starts_at:
+          $ref: ../../../type/v1/query.yaml#/components/schemas/TimestampRange
+        order_by:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/EventSort"
     MessageSummaryResource:
       type: object
       required:
@@ -1761,7 +1922,7 @@ components:
         snippet:
           type: string
         category:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/MessageCategory"
             - type: "null"
         is_seen:
@@ -1924,7 +2085,7 @@ components:
         from:
           $ref: "#/components/schemas/EmailAddress"
         sender:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EmailAddress"
             - type: "null"
         to:
@@ -1940,7 +2101,7 @@ components:
           items:
             $ref: "#/components/schemas/EmailAddress"
         reply_to:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/EmailAddress"
             - type: "null"
         subject:
@@ -1956,7 +2117,7 @@ components:
             - string
             - "null"
         category:
-          oneOf:
+          anyOf:
             - $ref: "#/components/schemas/MessageCategory"
             - type: "null"
         detected_language:
@@ -2095,15 +2256,18 @@ components:
           items:
             type: string
             format: uuid
-    SaveDraftRequestBody:
+        headers:
+          description: Optional custom RFC 5322 headers (`X-*` or safe headers).
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 1000
+    CreateDraftRequestBody:
       type: object
       required:
         - mailbox_id
       additionalProperties: false
       properties:
-        draft_id:
-          type: string
-          format: uuid
         mailbox_id:
           type: string
           format: uuid
@@ -2136,6 +2300,45 @@ components:
           items:
             type: string
             format: uuid
+    UpdateDraftRequestBody:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        mailbox_id:
+          type: string
+          format: uuid
+        to:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/EmailAddress"
+        cc:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/EmailAddress"
+        bcc:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/EmailAddress"
+        subject:
+          type: string
+          maxLength: 998
+        html:
+          type: string
+        in_reply_to_message_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        attachment_ids:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
     DeleteMessageResponseBody:
       type: object
       required:
@@ -2144,27 +2347,19 @@ components:
       properties:
         permanent:
           type: boolean
-    UpdateFlagRequestBody:
+    UpdateMessageRequestBody:
+      description: Partial update for a single message's read/flagged state, folder, or per-message image loading overrides.
       type: object
-      required:
-        - flagged
+      minProperties: 1
       additionalProperties: false
       properties:
+        read:
+          type: boolean
         flagged:
           type: boolean
-    MoveMessageRequestBody:
-      type: object
-      required:
-        - folder_id
-      additionalProperties: false
-      properties:
         folder_id:
           type: string
           format: uuid
-    UpdateMessageImagePolicyRequestBody:
-      type: object
-      additionalProperties: false
-      properties:
         images_allowed:
           type:
             - boolean
@@ -2184,11 +2379,11 @@ components:
           enum:
             - send
             - ignore
-    BatchReadRequestBody:
+    BatchUpdateMessagesRequestBody:
+      description: Batch mutation for read, flagged, or folder state across up to 500 messages.
       type: object
       required:
         - message_ids
-        - read
       additionalProperties: false
       properties:
         message_ids:
@@ -2200,20 +2395,8 @@ components:
             format: uuid
         read:
           type: boolean
-    BatchMoveRequestBody:
-      type: object
-      required:
-        - message_ids
-        - folder_id
-      additionalProperties: false
-      properties:
-        message_ids:
-          type: array
-          minItems: 1
-          maxItems: 500
-          items:
-            type: string
-            format: uuid
+        flagged:
+          type: boolean
         folder_id:
           type: string
           format: uuid
@@ -2581,7 +2764,7 @@ components:
         content_encoding:
           type: string
           maxLength: 32
-    DeletePushSubscriptionRequestBody:
+    UnsubscribePushSubscriptionRequestBody:
       type: object
       required:
         - endpoint

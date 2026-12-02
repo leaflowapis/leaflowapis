@@ -1,5 +1,5 @@
 paths:
-  /v1/external-accounts:
+  /api/v1/external-accounts:
     post:
       summary: Connect an external IMAP/SMTP mailbox
       description: |-
@@ -7,7 +7,7 @@ paths:
         initial sync. Rejects private or non-routable hosts.
       operationId: create-external-account
       tags:
-        - External Account
+        - ExternalAccount
       requestBody:
         required: true
         content:
@@ -23,12 +23,12 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/MailboxResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/external-accounts:testConnection:
+  /api/v1/external-accounts:testConnection:
     post:
       summary: Test external IMAP/SMTP connection without saving
       operationId: test-external-connection
       tags:
-        - External Account
+        - ExternalAccount
       requestBody:
         required: true
         content:
@@ -44,12 +44,12 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/TestExternalConnectionResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/external-accounts:boostAll:
+  /api/v1/external-accounts:batchBoost:
     post:
-      summary: Activate short-term fast polling on all external accounts
-      operationId: boost-all-external-accounts
+      summary: Activate short-term fast polling across all external accounts
+      operationId: batch-boost-external-accounts
       tags:
-        - External Account
+        - ExternalAccount
       responses:
         "200":
           description: OK
@@ -59,15 +59,15 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/BoostResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/external-accounts/{mailboxId}:
+  /api/v1/external-accounts/{accountId}:
     patch:
       summary: Update external IMAP/SMTP connection settings or credentials
-      description: Re-validates connectivity and recovers accounts previously marked `needs_attention`.
+      description: Re-validates connectivity and recovers accounts previously marked `error`.
       operationId: update-external-account
       tags:
-        - External Account
+        - ExternalAccount
       parameters:
-        - $ref: ./openapi.yaml#/components/parameters/MailboxIdPath
+        - $ref: ./openapi.yaml#/components/parameters/AccountIdPath
       requestBody:
         required: true
         content:
@@ -88,39 +88,39 @@ paths:
       description: Removes the external account configuration and local synchronized cache without deleting mail on the upstream server.
       operationId: delete-external-account
       tags:
-        - External Account
+        - ExternalAccount
       parameters:
-        - $ref: ./openapi.yaml#/components/parameters/MailboxIdPath
+        - $ref: ./openapi.yaml#/components/parameters/AccountIdPath
       responses:
         "204":
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/external-accounts/{mailboxId}:forceSync:
+  /api/v1/external-accounts/{accountId}:sync:
     post:
       summary: Trigger an immediate sync on an external mailbox
-      operationId: force-sync-external-account
+      operationId: sync-external-account
       tags:
-        - External Account
+        - ExternalAccount
       parameters:
-        - $ref: ./openapi.yaml#/components/parameters/MailboxIdPath
+        - $ref: ./openapi.yaml#/components/parameters/AccountIdPath
       responses:
         "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: ./openapi.yaml#/components/schemas/BoostResponseBody
+                $ref: ./openapi.yaml#/components/schemas/SyncExternalAccountResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/external-accounts/{mailboxId}:boost:
+  /api/v1/external-accounts/{accountId}:boost:
     post:
       summary: Activate short-term fast polling on an external mailbox
       operationId: boost-external-account
       tags:
-        - External Account
+        - ExternalAccount
       parameters:
-        - $ref: ./openapi.yaml#/components/parameters/MailboxIdPath
+        - $ref: ./openapi.yaml#/components/parameters/AccountIdPath
       responses:
         "200":
           description: OK

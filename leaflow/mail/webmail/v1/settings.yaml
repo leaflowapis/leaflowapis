@@ -1,5 +1,5 @@
 paths:
-  /v1/preferences:
+  /api/v1/preferences:
     get:
       summary: Get user mail preferences
       operationId: get-preferences
@@ -34,7 +34,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/UserPreferencesResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/calendar/token:
+  /api/v1/calendar/token:
     get:
       summary: Get or initialize the private iCalendar feed token
       operationId: get-calendar-token
@@ -49,11 +49,11 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/CalendarTokenResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/calendar/token:reset:
+  /api/v1/calendar/token:rotate:
     post:
       summary: Rotate the private iCalendar feed token
       description: Revokes the previous subscription URL immediately and returns a new token.
-      operationId: reset-calendar-token
+      operationId: rotate-calendar-token
       tags:
         - Settings
       responses:
@@ -65,7 +65,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/CalendarTokenResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/image-proxy-rules:
+  /api/v1/image-proxy-rules:
     get:
       summary: List image proxy allow/block rules
       operationId: list-image-proxy-rules
@@ -100,7 +100,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/ImageProxyRuleResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/image-proxy-rules/{ruleId}:
+  /api/v1/image-proxy-rules/{ruleId}:
     delete:
       summary: Delete an image proxy rule
       operationId: delete-image-proxy-rule
@@ -113,7 +113,7 @@ paths:
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/sender-category-rules:
+  /api/v1/sender-category-rules:
     get:
       summary: List sender/domain inbox categorization rules
       operationId: list-sender-category-rules
@@ -128,7 +128,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/SenderCategoryRuleListResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/sender-category-rules/{ruleId}:
+  /api/v1/sender-category-rules/{ruleId}:
     delete:
       summary: Delete a sender/domain categorization rule
       operationId: delete-sender-category-rule
@@ -141,7 +141,7 @@ paths:
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/storage:
+  /api/v1/usage:
     get:
       summary: Get personal storage usage and quota breakdown
       operationId: get-storage-usage
@@ -156,10 +156,10 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/StorageUsageResponseBody
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/avatar:
-    post:
-      summary: Upload a cropped user avatar image
-      operationId: upload-avatar
+  /api/v1/avatar:
+    put:
+      summary: Upload or replace the user's custom avatar image
+      operationId: set-avatar
       tags:
         - Settings
       requestBody:
@@ -189,7 +189,7 @@ paths:
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/avatar:gravatar:
+  /api/v1/avatar:syncGravatar:
     post:
       summary: Import the user's avatar from Gravatar
       operationId: sync-gravatar-avatar
@@ -204,7 +204,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/AvatarResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/push/vapid-public-key:
+  /api/v1/push/vapid-public-key:
     get:
       summary: Get the VAPID public key for Web Push subscriptions
       operationId: get-vapid-public-key
@@ -219,7 +219,7 @@ paths:
                 $ref: ./openapi.yaml#/components/schemas/VapidPublicKeyResource
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/push/subscriptions:
+  /api/v1/push/subscriptions:
     post:
       summary: Register or update a Web Push subscription
       operationId: upsert-push-subscription
@@ -236,9 +236,10 @@ paths:
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-    delete:
+  /api/v1/push/subscriptions:unsubscribe:
+    post:
       summary: Unsubscribe a Web Push endpoint
-      operationId: delete-push-subscription
+      operationId: unsubscribe-push-subscription
       tags:
         - Push
       requestBody:
@@ -246,13 +247,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: ./openapi.yaml#/components/schemas/DeletePushSubscriptionRequestBody
+              $ref: ./openapi.yaml#/components/schemas/UnsubscribePushSubscriptionRequestBody
       responses:
         "204":
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/push:test:
+  /api/v1/push:test:
     post:
       summary: Send a test Web Push notification to registered devices
       operationId: send-test-push
@@ -263,29 +264,11 @@ paths:
           description: No Content
         default:
           $ref: ./openapi.yaml#/components/responses/Error
-  /v1/proxied-images/{hash}:
+  /api/v1/proxied-images/{hash}:
     get:
       summary: Fetch a proxied external message image
       description: Streams a cached or lazily fetched external image referenced by one of the caller's messages.
       operationId: get-proxied-image
-      tags:
-        - Media
-      parameters:
-        - $ref: ./openapi.yaml#/components/parameters/HashPath
-      responses:
-        "200":
-          description: OK
-          content:
-            "*/*":
-              schema:
-                type: string
-                format: binary
-        default:
-          $ref: ./openapi.yaml#/components/responses/Error
-  /v1/sender-avatars/{hash}:
-    get:
-      summary: Fetch a cached sender avatar image
-      operationId: get-sender-avatar
       tags:
         - Media
       parameters:
