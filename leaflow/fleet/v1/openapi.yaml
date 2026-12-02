@@ -264,8 +264,7 @@ tags:
   - name: Machine
   - name: Enrollment
   - name: Command
-  - name: Account
-  - name: Group
+  - name: Directory
   - name: Session
   - name: Participant
   - name: Privilege
@@ -413,7 +412,7 @@ paths:
         project, ordered by `username`.
       operationId: list-machine-local-accounts
       tags:
-        - Account
+        - Directory
       parameters:
         - $ref: "#/components/parameters/MachineId"
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
@@ -453,7 +452,7 @@ paths:
         when the local username is not bound on this machine.
       operationId: get-machine-local-account
       tags:
-        - Account
+        - Directory
       parameters:
         - $ref: "#/components/parameters/MachineId"
         - $ref: "#/components/parameters/LocalUsername"
@@ -494,7 +493,7 @@ paths:
           this machine, with `metadata.username` naming it; remove that binding first.
       operationId: update-machine-local-account
       tags:
-        - Account
+        - Directory
       parameters:
         - $ref: "#/components/parameters/MachineId"
         - $ref: "#/components/parameters/LocalUsername"
@@ -527,7 +526,7 @@ paths:
         Requires `fleet:machines.login` and `fleet:machines.admin` on the machine.
       operationId: delete-machine-local-account
       tags:
-        - Account
+        - Directory
       parameters:
         - $ref: "#/components/parameters/MachineId"
         - $ref: "#/components/parameters/LocalUsername"
@@ -1575,21 +1574,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/accounts:
+  /api/v1/directory/accounts:
     get:
-      summary: List accounts
+      summary: List directory accounts
       description: |-
-        Returns the accounts of the project's members, ordered by username. A member who has never
-        been able to log in to a machine has no account yet.
-      operationId: list-accounts
+        Returns the directory accounts of the project's members, ordered by username. A member who
+        has never been able to log in to a machine has no directory account yet.
+      operationId: list-directory-accounts
       tags:
-        - Account
+        - Directory
       parameters:
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
         - name: user_id
           in: query
-          description: Return only the account of this member
+          description: Return only the directory account of this member
           explode: false
           schema:
             type: string
@@ -1607,29 +1606,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AccountList"
+                $ref: "#/components/schemas/DirectoryAccountList"
         default:
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/accounts/{accountId}:
+  /api/v1/directory/accounts/{directoryAccountId}:
     get:
-      summary: Get an account
-      description: Returns the account of a member of the project.
-      operationId: get-account
+      summary: Get a directory account
+      description: Returns the directory account of a member of the project.
+      operationId: get-directory-account
       tags:
-        - Account
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/DirectoryAccountId"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AccountResource"
+                $ref: "#/components/schemas/DirectoryAccountResource"
         default:
           description: Error
           content:
@@ -1637,46 +1636,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     patch:
-      summary: Update an account
+      summary: Update a directory account
       description: |-
-        Changes the caller's own account, only the fields present in the request. The account is
-        the same in every project, and a new username takes effect on the machines of all of them
-        within about a minute; the uid stays, so files keep their owner.
+        Changes the caller's own directory account, only the fields present in the request. The
+        directory account is the same in every project, and a new username takes effect on the
+        machines of all of them shortly after; the uid stays, so files keep their owner.
 
         Fails with:
-        - `ACCOUNT_NOT_OWNED` when the account is another member's;
-        - `DIRECTORY_NAME_TAKEN` when another account or a group uses the username.
-      operationId: update-account
+        - `DIRECTORY_ACCOUNT_NOT_OWNED` when the directory account is another member's;
+        - `DIRECTORY_NAME_TAKEN` when another directory account or a directory group uses the
+          username.
+      operationId: update-directory-account
       tags:
-        - Account
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/DirectoryAccountId"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateAccountRequest"
+              $ref: "#/components/schemas/UpdateDirectoryAccountRequest"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AccountResource"
+                $ref: "#/components/schemas/DirectoryAccountResource"
         default:
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/groups:
+  /api/v1/directory/groups:
     get:
-      summary: List groups
+      summary: List directory groups
       description: Returns the groups of the project's directory, ordered by name.
-      operationId: list-groups
+      operationId: list-directory-groups
       tags:
-        - Group
+        - Directory
       parameters:
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
@@ -1686,7 +1686,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GroupList"
+                $ref: "#/components/schemas/DirectoryGroupList"
         default:
           description: Error
           content:
@@ -1694,51 +1694,52 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     post:
-      summary: Create a group
+      summary: Create a directory group
       description: |-
-        Creates a group in the project's directory. It reaches the machines within about a minute.
+        Creates a group in the project's directory. Machines resolve it on demand as soon as it is
+        created.
 
-        Fails with `DIRECTORY_NAME_TAKEN` when an account, or another group of the project, uses the
-        name.
+        Fails with `DIRECTORY_NAME_TAKEN` when a directory account, or another directory group of
+        the project, uses the name.
 
         Requires `fleet:directory.manage`.
-      operationId: create-group
+      operationId: create-directory-group
       tags:
-        - Group
+        - Directory
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateGroupRequest"
+              $ref: "#/components/schemas/CreateDirectoryGroupRequest"
       responses:
         "201":
           description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GroupResource"
+                $ref: "#/components/schemas/DirectoryGroupResource"
         default:
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/groups/{groupId}:
+  /api/v1/directory/groups/{directoryGroupId}:
     get:
-      summary: Get a group
-      operationId: get-group
+      summary: Get a directory group
+      operationId: get-directory-group
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GroupResource"
+                $ref: "#/components/schemas/DirectoryGroupResource"
         default:
           description: Error
           content:
@@ -1746,30 +1747,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     patch:
-      summary: Rename a group
+      summary: Rename a directory group
       description: |-
         The gid stays, so files keep their group. Fails with `DIRECTORY_NAME_TAKEN` as for creating
-        a group.
+        a directory group.
 
         Requires `fleet:directory.manage`.
-      operationId: update-group
+      operationId: update-directory-group
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateGroupRequest"
+              $ref: "#/components/schemas/UpdateDirectoryGroupRequest"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GroupResource"
+                $ref: "#/components/schemas/DirectoryGroupResource"
         default:
           description: Error
           content:
@@ -1777,17 +1778,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     delete:
-      summary: Delete a group
+      summary: Delete a directory group
       description: |-
-        Removes the group from the directory. Machines stop resolving it within about a minute;
-        files keep its gid.
+        Removes the group from the directory. Machines stop resolving it once cached entries are
+        invalidated; files keep its gid.
 
         Requires `fleet:directory.manage`.
-      operationId: delete-group
+      operationId: delete-directory-group
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
       responses:
         "204":
           description: Deleted
@@ -1797,15 +1798,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/groups/{groupId}/members:
+  /api/v1/directory/groups/{directoryGroupId}/members:
     get:
-      summary: List the members of a group
-      description: Returns the accounts in the group, ordered by username.
-      operationId: list-group-members
+      summary: List the members of a directory group
+      description: Returns the directory accounts in the group, ordered by username.
+      operationId: list-directory-group-members
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
       responses:
@@ -1814,7 +1815,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AccountList"
+                $ref: "#/components/schemas/DirectoryAccountList"
         default:
           description: Error
           content:
@@ -1822,49 +1823,49 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     post:
-      summary: Add an account to a group
+      summary: Add a directory account to a directory group
       description: |-
-        The account must be a member's. Fails with `GROUP_MEMBER_EXISTS` when the account is
-        already in the group.
+        The directory account must be a member's. Fails with `DIRECTORY_GROUP_MEMBER_EXISTS` when
+        the directory account is already in the group.
 
         Requires `fleet:directory.manage`.
-      operationId: create-group-member
+      operationId: create-directory-group-member
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateGroupMemberRequest"
+              $ref: "#/components/schemas/CreateDirectoryGroupMemberRequest"
       responses:
         "201":
           description: Added
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AccountResource"
+                $ref: "#/components/schemas/DirectoryAccountResource"
         default:
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /api/v1/groups/{groupId}/members/{accountId}:
+  /api/v1/directory/groups/{directoryGroupId}/members/{directoryAccountId}:
     delete:
-      summary: Remove an account from a group
+      summary: Remove a directory account from a directory group
       description: |-
-        Removing an account that is not in the group succeeds.
+        Removing a directory account that is not in the group succeeds.
 
         Requires `fleet:directory.manage`.
-      operationId: delete-group-member
+      operationId: delete-directory-group-member
       tags:
-        - Group
+        - Directory
       parameters:
-        - $ref: "#/components/parameters/GroupId"
-        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/DirectoryGroupId"
+        - $ref: "#/components/parameters/DirectoryAccountId"
       responses:
         "204":
           description: Removed
@@ -2565,15 +2566,15 @@ components:
       schema:
         type: string
         format: uuid
-    AccountId:
-      name: accountId
+    DirectoryAccountId:
+      name: directoryAccountId
       in: path
       required: true
       schema:
         type: string
         format: uuid
-    GroupId:
-      name: groupId
+    DirectoryGroupId:
+      name: directoryGroupId
       in: path
       required: true
       schema:
@@ -3026,7 +3027,7 @@ components:
       minLength: 1
       maxLength: 32
       pattern: "^[a-z_][a-z0-9_-]*$"
-    AccountResource:
+    DirectoryAccountResource:
       type: object
       required:
         - id
@@ -3054,7 +3055,7 @@ components:
           type: integer
           format: int64
         gid:
-          description: The id of the account's own group, which has its username as name
+          description: The id of the directory account's own group, which has its username as name
           type: integer
           format: int64
         display_name:
@@ -3065,7 +3066,7 @@ components:
         shell:
           type: string
         groups:
-          description: The names of the project's groups the account is in, besides its own
+          description: The names of the project's directory groups the account is in, besides its own
           type: array
           items:
             type: string
@@ -3076,7 +3077,7 @@ components:
           type: string
           format: date-time
       additionalProperties: false
-    AccountList:
+    DirectoryAccountList:
       type: object
       required:
         - items
@@ -3087,7 +3088,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/AccountResource"
+            $ref: "#/components/schemas/DirectoryAccountResource"
         total_count:
           type: integer
           format: int64
@@ -3101,7 +3102,7 @@ components:
           format: int64
           minimum: 1
       additionalProperties: false
-    UpdateAccountRequest:
+    UpdateDirectoryAccountRequest:
       type: object
       properties:
         username:
@@ -3119,7 +3120,7 @@ components:
         - id
         - machine_id
         - username
-        - account_id
+        - directory_account_id
         - user
         - created_at
         - updated_at
@@ -3133,8 +3134,8 @@ components:
         username:
           description: The existing local login name on the machine (`/etc/passwd`)
           type: string
-        account_id:
-          description: The bound member's account id
+        directory_account_id:
+          description: The bound member's directory account id
           type: string
           format: uuid
         user:
@@ -3181,7 +3182,7 @@ components:
           type: string
           format: uuid
       additionalProperties: false
-    GroupResource:
+    DirectoryGroupResource:
       type: object
       required:
         - id
@@ -3211,7 +3212,7 @@ components:
           type: string
           format: date-time
       additionalProperties: false
-    GroupList:
+    DirectoryGroupList:
       type: object
       required:
         - items
@@ -3222,7 +3223,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/GroupResource"
+            $ref: "#/components/schemas/DirectoryGroupResource"
         total_count:
           type: integer
           format: int64
@@ -3236,7 +3237,7 @@ components:
           format: int64
           minimum: 1
       additionalProperties: false
-    CreateGroupRequest:
+    CreateDirectoryGroupRequest:
       type: object
       required:
         - name
@@ -3244,7 +3245,7 @@ components:
         name:
           $ref: "#/components/schemas/DirectoryName"
       additionalProperties: false
-    UpdateGroupRequest:
+    UpdateDirectoryGroupRequest:
       type: object
       required:
         - name
@@ -3252,12 +3253,12 @@ components:
         name:
           $ref: "#/components/schemas/DirectoryName"
       additionalProperties: false
-    CreateGroupMemberRequest:
+    CreateDirectoryGroupMemberRequest:
       type: object
       required:
-        - account_id
+        - directory_account_id
       properties:
-        account_id:
+        directory_account_id:
           type: string
           format: uuid
       additionalProperties: false
