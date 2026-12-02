@@ -86,7 +86,20 @@ info:
       printers and privilege approvals;
     - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
     - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
-      the virtual desktop capability is actually available; MCP is a separate source.
+      the virtual desktop capability is actually available; MCP is a separate source;
+    - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+      memory, swap, disk, network throughput, socket/process counts, latency, and optional
+      temperature/GPU readings).
+
+    ## Live telemetry
+
+    Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+    watching, and samples are not persisted historically. A client subscribes to the project-scoped
+    EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+    `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+    monitoring view is visible. Static hardware specifications reported on connect are exposed on
+    `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+    `MachineResource.country_code`.
 
     A graphical backend does not require a full desktop environment. When the machine reports
     graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -263,6 +276,7 @@ security:
 tags:
   - name: Machine
   - name: MachineGroup
+  - name: Telemetry
   - name: Enrollment
   - name: Command
   - name: Directory
@@ -302,6 +316,25 @@ paths:
           explode: false
           schema:
             type: boolean
+        - name: online
+          in: query
+          description: Return only currently online (`true`) or offline (`false`) machines
+          explode: false
+          schema:
+            type: boolean
+        - name: ids
+          in: query
+          description: Return only machines matching these IDs
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 200
+            uniqueItems: true
+            items:
+              type: string
+              format: uuid
       responses:
         "200":
           description: OK
@@ -309,6 +342,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MachineList"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machines:summary:
+    get:
+      summary: Summarize project machines
+      description: Returns aggregate machine counts and reported static hardware capacity for the current project or a filtered subset.
+      operationId: get-machine-summary
+      tags:
+        - Machine
+      parameters:
+        - name: keyword
+          in: query
+          description: Match the machine name or host name, case-insensitively
+          explode: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: machine_group_id
+          in: query
+          description: Include only machines belonging to this machine group; cannot be combined with `ungrouped=true`
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: ungrouped
+          in: query
+          description: When true, include only machines that do not belong to any machine group; cannot be combined with `machine_group_id`
+          explode: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineSummary"
         default:
           description: Error
           content:
@@ -651,6 +725,40 @@ paths:
       responses:
         "204":
           description: Removed
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/telemetry:watch:
+    post:
+      summary: Watch live machine telemetry
+      description: |-
+        Starts or renews a short demand-driven telemetry lease for online machines in the current
+        project that advertise `leaflow.fleet.controlplane.telemetry.v1`. Live samples are delivered
+        over the project-scoped EventBus event `leaflow.fleet.machine.telemetry`.
+
+        When `machine_ids` is omitted or empty, all online telemetry-capable machines in the current
+        project are watched; otherwise only the named machines belonging to the current project are
+        watched. Callers should renew periodically while the monitoring view is visible and pause
+        when hidden.
+      operationId: watch-telemetry
+      tags:
+        - Telemetry
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchTelemetryRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchTelemetryResponse"
         default:
           description: Error
           content:
@@ -2992,11 +3100,121 @@ components:
           items:
             type: string
             format: uuid
+        country_code:
+          description: Inferred ISO 3166-1 alpha-2 country code of the machine's connection address; omitted when unknown
+          type: string
+          pattern: "^[A-Z]{2}$"
+        hardware:
+          description: Static hardware inventory last reported by the machine; omitted when unreported
+          $ref: "#/components/schemas/MachineHardware"
         created_at:
           description: When the machine was added to the project
           type: string
           format: date-time
         updated_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    MachineGpu:
+      type: object
+      required:
+        - name
+        - memory_total_bytes
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        memory_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+      additionalProperties: false
+    MachineHardware:
+      type: object
+      required:
+        - cpu_model
+        - cpu_cores
+        - memory_total_bytes
+        - swap_total_bytes
+        - disk_total_bytes
+        - virtualization
+        - gpus
+      properties:
+        cpu_model:
+          type: string
+          maxLength: 255
+        cpu_cores:
+          type: integer
+          format: int32
+          minimum: 0
+        cpu_physical_cores:
+          type: integer
+          format: int32
+          minimum: 0
+        memory_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        swap_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        disk_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        virtualization:
+          type: string
+          maxLength: 64
+        gpus:
+          type: array
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/MachineGpu"
+        booted_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    TelemetryDetailLevel:
+      description: Metric detail level requested for watched telemetry samples
+      type: string
+      enum:
+        - summary
+        - full
+    WatchTelemetryRequest:
+      type: object
+      properties:
+        machine_ids:
+          description: Optional subset of machine IDs in the current project to watch; omitted or empty watches all machines in the project
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        interval_ms:
+          description: Desired sampling interval in milliseconds; defaults to 2000
+          type: integer
+          format: int32
+          minimum: 1000
+          maximum: 60000
+        detail_level:
+          description: Desired metric detail level; "summary" omits hardware temperature sensors and GPU telemetry for lower overhead, "full" includes them. Defaults to "full".
+          $ref: "#/components/schemas/TelemetryDetailLevel"
+      additionalProperties: false
+    WatchTelemetryResponse:
+      type: object
+      required:
+        - interval_ms
+        - lease_expires_at
+      properties:
+        interval_ms:
+          description: Effective sampling interval in milliseconds
+          type: integer
+          format: int32
+          minimum: 1000
+          maximum: 60000
+        lease_expires_at:
+          description: When the watch lease expires unless renewed (RFC3339 UTC)
           type: string
           format: date-time
       additionalProperties: false
@@ -3213,6 +3431,47 @@ components:
           type: integer
           format: int64
           minimum: 1
+      additionalProperties: false
+    MachineSummary:
+      type: object
+      required:
+        - total_count
+        - online_count
+        - offline_count
+        - ungrouped_count
+        - total_cpu_cores
+        - total_memory_bytes
+      properties:
+        total_count:
+          description: Total number of matching machines
+          type: integer
+          format: int64
+          minimum: 0
+        online_count:
+          description: Number of matching machines currently online
+          type: integer
+          format: int64
+          minimum: 0
+        offline_count:
+          description: Number of matching machines currently offline
+          type: integer
+          format: int64
+          minimum: 0
+        ungrouped_count:
+          description: Number of matching machines not assigned to any machine group
+          type: integer
+          format: int64
+          minimum: 0
+        total_cpu_cores:
+          description: Sum of reported logical CPU cores across matching machines
+          type: integer
+          format: int64
+          minimum: 0
+        total_memory_bytes:
+          description: Sum of reported total physical memory in bytes across matching machines
+          type: integer
+          format: int64
+          minimum: 0
       additionalProperties: false
     MachineEventType:
       description: |-
