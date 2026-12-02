@@ -262,6 +262,7 @@ security:
   - bearerAuth: []
 tags:
   - name: Machine
+  - name: MachineGroup
   - name: Enrollment
   - name: Command
   - name: Directory
@@ -288,6 +289,19 @@ paths:
           schema:
             type: string
             maxLength: 128
+        - name: machine_group_id
+          in: query
+          description: Return only machines belonging to this machine group; cannot be combined with `ungrouped=true`
+          explode: false
+          schema:
+            type: string
+            format: uuid
+        - name: ungrouped
+          in: query
+          description: When true, return only machines that do not belong to any machine group; cannot be combined with `machine_group_id`
+          explode: false
+          schema:
+            type: boolean
       responses:
         "200":
           description: OK
@@ -362,6 +376,277 @@ paths:
       tags:
         - Machine
       parameters:
+        - $ref: "#/components/parameters/MachineId"
+      responses:
+        "204":
+          description: Removed
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machines/{machineId}/groups:
+    put:
+      summary: Replace a machine's groups
+      description: |-
+        Replaces the set of machine groups that the machine belongs to atomically. A machine may
+        belong to zero, one or multiple groups. Pass an empty list to remove the machine from all
+        groups.
+
+        Requires `fleet:machines.manage` on the machine.
+
+        Fails with:
+        - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+        - `MACHINE_GROUP_NOT_FOUND` when any group id does not exist in the current project.
+      operationId: set-machine-groups
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetMachineGroupsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machine-groups:
+    get:
+      summary: List machine groups
+      description: |-
+        Returns the machine groups of the current project, ordered by `sort_order` ascending and
+        then `name` ascending.
+      operationId: list-machine-groups
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
+        - name: keyword
+          in: query
+          description: Match the group name or description, case-insensitively
+          explode: false
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupList"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Create a machine group
+      description: |-
+        Creates a machine group in the current project for organizing machines. A machine may
+        belong to multiple groups. A project may have at most 200 machine groups.
+
+        Requires `fleet:machines.manage`.
+
+        Fails with:
+        - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name;
+        - `MACHINE_GROUP_LIMIT_REACHED` when the project already has 200 machine groups.
+      operationId: create-machine-group
+      tags:
+        - MachineGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMachineGroupRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machine-groups/{machineGroupId}:
+    get:
+      summary: Get a machine group
+      operationId: get-machine-group
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Update a machine group
+      description: |-
+        Changes the fields present in the request. Pass `color: null` to clear the color.
+
+        Requires `fleet:machines.manage`.
+
+        Fails with:
+        - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+        - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name.
+      operationId: update-machine-group
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMachineGroupRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Delete a machine group
+      description: |-
+        Deletes the machine group and detaches all of its machines; the machines themselves are not
+        removed.
+
+        Requires `fleet:machines.manage`.
+      operationId: delete-machine-group
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machine-groups/{machineGroupId}/members:
+    put:
+      summary: Replace the members of a machine group
+      description: |-
+        Replaces the set of machines in the group atomically. Pass an empty list to clear the
+        group.
+
+        Requires `fleet:machines.manage`.
+
+        Fails with:
+        - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+        - `MACHINE_NOT_FOUND` when any machine id does not exist in the current project.
+      operationId: set-machine-group-members
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetMachineGroupMembersRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Add a machine to a machine group
+      description: |-
+        Adds one machine to the group.
+
+        Requires `fleet:machines.manage`.
+
+        Fails with:
+        - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+        - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+        - `MACHINE_GROUP_MEMBER_EXISTS` when the machine is already in the group.
+      operationId: add-machine-group-member
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMachineGroupMemberRequest"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineGroupResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/machine-groups/{machineGroupId}/members/{machineId}:
+    delete:
+      summary: Remove a machine from a machine group
+      description: |-
+        Removes a machine from the group. Removing a machine that is not in the group succeeds.
+
+        Requires `fleet:machines.manage`.
+      operationId: remove-machine-group-member
+      tags:
+        - MachineGroup
+      parameters:
+        - $ref: "#/components/parameters/MachineGroupId"
         - $ref: "#/components/parameters/MachineId"
       responses:
         "204":
@@ -2530,6 +2815,13 @@ components:
       schema:
         type: string
         format: uuid
+    MachineGroupId:
+      name: machineGroupId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     LocalUsername:
       name: username
       in: path
@@ -2652,6 +2944,7 @@ components:
         - features
         - agent_version
         - directory_synced
+        - machine_group_ids
         - created_at
         - updated_at
       properties:
@@ -2693,6 +2986,12 @@ components:
         directory_synced:
           description: The machine serves the project's current directory
           type: boolean
+        machine_group_ids:
+          description: The machine groups this machine belongs to; empty when ungrouped
+          type: array
+          items:
+            type: string
+            format: uuid
         created_at:
           description: When the machine was added to the project
           type: string
@@ -2700,6 +2999,167 @@ components:
         updated_at:
           type: string
           format: date-time
+      additionalProperties: false
+    MachineGroupColor:
+      description: Optional color token for displaying a machine group in the console
+      type: string
+      enum:
+        - slate
+        - red
+        - orange
+        - amber
+        - emerald
+        - cyan
+        - blue
+        - violet
+        - pink
+    MachineGroupResource:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - color
+        - sort_order
+        - machine_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        color:
+          description: Display color token; null when unset
+          oneOf:
+            - $ref: "#/components/schemas/MachineGroupColor"
+            - type: "null"
+        sort_order:
+          description: Lower values appear earlier in group lists
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+        machine_count:
+          description: Number of machines currently in this group
+          type: integer
+          format: int64
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    MachineGroupList:
+      type: object
+      required:
+        - items
+        - total_count
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MachineGroupResource"
+        total_count:
+          type: integer
+          format: int64
+          minimum: 0
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        page_size:
+          type: integer
+          format: int64
+          minimum: 1
+      additionalProperties: false
+    CreateMachineGroupRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        color:
+          oneOf:
+            - $ref: "#/components/schemas/MachineGroupColor"
+            - type: "null"
+        sort_order:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+      additionalProperties: false
+    UpdateMachineGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        color:
+          oneOf:
+            - $ref: "#/components/schemas/MachineGroupColor"
+            - type: "null"
+        sort_order:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+      additionalProperties: false
+    SetMachineGroupMembersRequest:
+      type: object
+      required:
+        - machine_ids
+      properties:
+        machine_ids:
+          description: Complete list of machines that should belong to the group
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    AddMachineGroupMemberRequest:
+      type: object
+      required:
+        - machine_id
+      properties:
+        machine_id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    SetMachineGroupsRequest:
+      type: object
+      required:
+        - machine_group_ids
+      properties:
+        machine_group_ids:
+          description: Complete list of machine groups that the machine should belong to
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
       additionalProperties: false
     FeatureState:
       description: "`available` can be used now. `unavailable` is installed but cannot be used, as `reason` says."
