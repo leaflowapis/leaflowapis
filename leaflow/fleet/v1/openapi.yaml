@@ -274,6 +274,8 @@ servers:
 security:
   - bearerAuth: []
 tags:
+  - name: Plan
+  - name: Subscription
   - name: Machine
   - name: MachineGroup
   - name: Telemetry
@@ -286,6 +288,140 @@ tags:
   - name: MCP
   - name: Tool
 paths:
+  /api/v1/plans:
+    get:
+      summary: List available plans
+      description: |-
+        Lists active Fleet plans ordered by rank, including the default free plan and paid plans.
+        Fleet does not store or return prices or currencies; use `billing_plan_id` (and optional
+        `billing_price_ids`) with the Billing API to query live prices, currencies, and checkout
+        previews.
+      operationId: list-plans
+      tags:
+        - Plan
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanList"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/subscription:
+    get:
+      summary: Get project plan subscription and usage
+      description: |-
+        Returns the current project's effective plan, underlying subscription state, and live
+        quota and relay usage. When a project's subscription is suspended due to billing arrears,
+        the effective `plan` falls back to the default plan without deleting existing machines or
+        data.
+      operationId: get-subscription
+      tags:
+        - Subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSubscriptionResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Subscribe a project to a paid plan
+      description: |-
+        Starts a Billing checkout to subscribe the current project to an active paid plan.
+        Requires `fleet:subscription.manage`. Returns 202 with the Checkout Session ID; complete
+        deferred checkout through Billing (where promotion codes and payment methods are applied).
+
+        Fails with:
+        - `PLAN_NOT_FOUND` when `plan_id` does not exist;
+        - `PLAN_NOT_PURCHASABLE` when the plan is the default free plan or inactive;
+        - `SUBSCRIPTION_ALREADY_ACTIVE` (409) when the project already has a pending, active, or
+          suspended subscription.
+      operationId: create-subscription
+      tags:
+        - Subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionRequest"
+      responses:
+        "202":
+          description: Checkout initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionCheckoutResponse"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/subscription:change:
+    post:
+      summary: Change the project's paid plan
+      description: |-
+        Starts a Billing modification checkout to switch an active subscription to another active
+        paid plan. Requires `fleet:subscription.manage`. Upgrades (higher rank) default to
+        `immediate`; downgrades (lower rank) default to `period_end`.
+      operationId: change-subscription
+      tags:
+        - Subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeSubscriptionRequest"
+      responses:
+        "202":
+          description: Plan change checkout initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionCheckoutResponse"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/subscription:cancel-change:
+    post:
+      summary: Cancel a pending plan change
+      description: |-
+        Cancels an open or scheduled plan change on the project's active subscription. Requires
+        `fleet:subscription.manage`.
+      operationId: cancel-subscription-change
+      tags:
+        - Subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSubscriptionResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/machines:
     get:
       summary: List machines
@@ -2469,12 +2605,28 @@ paths:
 
         Fails with:
         - `SESSION_CLOSED` when the session has ended;
-        - `SESSION_ACCESS_DENIED` when the caller may not join the session.
+        - `SESSION_ACCESS_DENIED` when the caller may not join the session;
+        - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
+          permit relayed graphical sessions;
+        - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
+          allowance;
+        - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
+          relayed connection limit.
       operationId: get-session-rtc-configuration
       tags:
         - Participant
       parameters:
         - $ref: "#/components/parameters/SessionId"
+        - name: relay
+          in: query
+          description: |-
+            When false (default), returns STUN-only servers for direct peer-to-peer connectivity.
+            When true, validates the project's relay allowance and returns TURN relay servers with
+            `ice_transport_policy=relay`.
+          explode: false
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: OK
@@ -5373,6 +5525,12 @@ components:
             so far; it holds ICE credentials, so never log it
           type: string
           maxLength: 65536
+        relay:
+          description: |-
+            When false (default), uses direct STUN-only connectivity and rejects relay ICE
+            candidates. When true, uses a TURN relay and consumes the project's relay allowance.
+          type: boolean
+          default: false
       additionalProperties: false
     CreatePeerConnectionRequest:
       type: object
@@ -5385,6 +5543,12 @@ components:
             far; it holds ICE credentials, so never log it
           type: string
           maxLength: 65536
+        relay:
+          description: |-
+            When false (default), uses direct STUN-only connectivity and rejects relay ICE
+            candidates. When true, uses a TURN relay and consumes the project's relay allowance.
+          type: boolean
+          default: false
       additionalProperties: false
     CreatePeerConnectionCandidatesRequest:
       type: object
@@ -5408,4 +5572,435 @@ components:
           type: string
           format: byte
           maxLength: 262144
+      additionalProperties: false
+    CheckoutOptions:
+      $ref: ../../billing/type/v1/checkout.yaml#/components/schemas/CheckoutOptions
+    PlanQuotas:
+      description: Capability switches and quota limits enforced for a Fleet plan. Null limits mean unlimited.
+      type: object
+      required:
+        - max_machines
+        - max_machine_groups
+        - max_participants_per_session
+        - max_sessions_per_account
+        - max_directory_groups
+        - port_forward_allowed
+        - unattended_registration_allowed
+        - automatic_privilege_review_allowed
+        - relay_minutes_per_month
+        - relay_max_session_minutes
+        - max_concurrent_relay_sessions
+        - relay_files_allowed
+        - relay_max_file_size_bytes
+        - relay_desktop_allowed
+        - relay_ports_allowed
+        - relay_desktop_max_bitrate_kbps
+        - relay_desktop_max_fps
+        - retention_days
+      properties:
+        max_machines:
+          description: Maximum machines in a project; null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        max_machine_groups:
+          description: Maximum machine groups in a project; null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        max_participants_per_session:
+          description: Maximum concurrent participants in a single session.
+          type: integer
+          format: int32
+          minimum: 1
+        max_sessions_per_account:
+          description: Maximum concurrent open sessions per user on one machine.
+          type: integer
+          format: int32
+          minimum: 1
+        max_directory_groups:
+          description: Maximum directory groups in a project; null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        port_forward_allowed:
+          description: Whether loopback port forwarding and Unix socket direct dial (used by web IDE and port preview) are allowed.
+          type: boolean
+        unattended_registration_allowed:
+          description: Whether creating unattended machine registration tokens through the tenant API is allowed.
+          type: boolean
+        automatic_privilege_review_allowed:
+          description: Whether AI automatic privilege review mode is allowed on project machines.
+          type: boolean
+        relay_minutes_per_month:
+          description: Monthly TURN relay allowance in minutes; 0 disables relay, null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 0
+        relay_max_session_minutes:
+          description: Maximum duration in minutes of a single relayed connection; null means unlimited per connection.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        max_concurrent_relay_sessions:
+          description: Maximum concurrent relayed connections in a project; 0 means unlimited.
+          type: integer
+          format: int32
+          minimum: 0
+        relay_files_allowed:
+          description: Whether file transfer and browsing are allowed over relayed connections.
+          type: boolean
+        relay_max_file_size_bytes:
+          description: Maximum size in bytes of a single regular file transferred over a relayed connection; null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 1
+        relay_desktop_allowed:
+          description: Whether graphical desktop or seamless sessions are allowed over relayed connections.
+          type: boolean
+        relay_ports_allowed:
+          description: Whether port forwarding is allowed over relayed connections (also requires `port_forward_allowed`).
+          type: boolean
+        relay_desktop_max_bitrate_kbps:
+          description: Sustained graphical bitrate cap in kbps over relayed connections; null means uncapped.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        relay_desktop_max_fps:
+          description: Maximum graphical frame rate over relayed connections; null means uncapped.
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 1
+        retention_days:
+          description: Number of days machine events, privilege requests, and registrations are retained.
+          type: integer
+          format: int32
+          minimum: 1
+      additionalProperties: false
+    PlanResource:
+      description: |-
+        A Fleet plan tier. Prices and currencies are managed exclusively in Billing; query Billing
+        using `billing_plan_id` (and optional `billing_price_ids`).
+      type: object
+      required:
+        - id
+        - lookup_key
+        - name
+        - description
+        - rank
+        - is_default
+        - billing_plan_id
+        - billing_price_ids
+        - billing_feature_key
+        - quotas
+      properties:
+        id:
+          type: string
+          format: uuid
+        lookup_key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        rank:
+          type: integer
+          format: int32
+        is_default:
+          type: boolean
+        billing_plan_id:
+          description: Billing Plan ID for paid plans; null for the default free plan.
+          type:
+            - string
+            - "null"
+          format: uuid
+        billing_price_ids:
+          description: Optional curated Billing Price IDs associated with this plan; when empty, query Billing for all active prices of `billing_plan_id`.
+          type: array
+          items:
+            type: string
+            format: uuid
+        billing_feature_key:
+          description: Optional Billing Feature lookup key mapped to this plan; null when unmapped.
+          type:
+            - string
+            - "null"
+        quotas:
+          $ref: "#/components/schemas/PlanQuotas"
+      additionalProperties: false
+    PlanList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanResource"
+      additionalProperties: false
+    SubscriptionStatus:
+      type: string
+      enum:
+        - free
+        - pending
+        - active
+        - suspended
+        - failed
+        - ended
+    SubscriptionEntitlementSource:
+      type: string
+      enum:
+        - default
+        - subscription
+        - grant
+    SubscriptionFailureReason:
+      type:
+        - string
+        - "null"
+      enum:
+        - checkout_expired
+        - order_declined
+        - order_canceled
+        - order_expired
+        - null
+    PlanChangeEffective:
+      type: string
+      enum:
+        - immediate
+        - period_end
+    PendingSubscriptionChange:
+      type: object
+      required:
+        - plan_id
+        - checkout_session_id
+        - order_id
+        - effective
+      properties:
+        plan_id:
+          type: string
+          format: uuid
+        checkout_session_id:
+          type: string
+          format: uuid
+        order_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        effective:
+          $ref: "#/components/schemas/PlanChangeEffective"
+      additionalProperties: false
+    ProjectUsage:
+      type: object
+      required:
+        - machines_used
+        - machine_groups_used
+        - directory_groups_used
+        - relay_used_seconds
+        - relay_limit_seconds
+        - relay_reset_at
+        - active_relay_sessions
+        - user_free_relay_used_seconds
+      properties:
+        machines_used:
+          type: integer
+          format: int32
+          minimum: 0
+        machine_groups_used:
+          type: integer
+          format: int32
+          minimum: 0
+        directory_groups_used:
+          type: integer
+          format: int32
+          minimum: 0
+        relay_used_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+        relay_limit_seconds:
+          description: Monthly relay limit in seconds for the effective plan; null means unlimited.
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 0
+        relay_reset_at:
+          description: Start of the next UTC month when monthly relay usage resets.
+          type: string
+          format: date-time
+        active_relay_sessions:
+          type: integer
+          format: int32
+          minimum: 0
+        user_free_relay_used_seconds:
+          description: Calling user's monthly free-tier relay usage across all free projects in seconds; null when the project is on a paid plan.
+          type:
+            - integer
+            - "null"
+          format: int64
+          minimum: 0
+      additionalProperties: false
+    ProjectSubscriptionResource:
+      type: object
+      required:
+        - status
+        - entitlement_source
+        - plan
+        - subscribed_plan_id
+        - billing_plan_id
+        - subscription_id
+        - checkout_session_id
+        - order_id
+        - failure_reason
+        - activated_at
+        - ended_at
+        - current_period_end
+        - effective_until
+        - usage
+      properties:
+        status:
+          $ref: "#/components/schemas/SubscriptionStatus"
+        entitlement_source:
+          $ref: "#/components/schemas/SubscriptionEntitlementSource"
+        plan:
+          $ref: "#/components/schemas/PlanResource"
+        subscribed_plan_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        billing_plan_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        subscription_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        checkout_session_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        order_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        failure_reason:
+          $ref: "#/components/schemas/SubscriptionFailureReason"
+        activated_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        ended_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        current_period_end:
+          type:
+            - string
+            - "null"
+          format: date-time
+        effective_until:
+          type:
+            - string
+            - "null"
+          format: date-time
+        pending_change:
+          $ref: "#/components/schemas/PendingSubscriptionChange"
+        usage:
+          $ref: "#/components/schemas/ProjectUsage"
+      additionalProperties: false
+    SubscriptionBillingInterval:
+      type: string
+      enum:
+        - month
+        - year
+    CreateSubscriptionRequest:
+      type: object
+      required:
+        - plan_id
+      properties:
+        plan_id:
+          description: Fleet plan ID from `list-plans`.
+          type: string
+          format: uuid
+        price_id:
+          description: Optional Billing Price ID chosen for the plan; when omitted, `interval` and `interval_count` select the active recurring price in the billing account currency.
+          type: string
+          format: uuid
+        interval:
+          $ref: "#/components/schemas/SubscriptionBillingInterval"
+          default: month
+        interval_count:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+        checkout:
+          $ref: "#/components/schemas/CheckoutOptions"
+      additionalProperties: false
+    ChangeSubscriptionRequest:
+      type: object
+      required:
+        - plan_id
+      properties:
+        plan_id:
+          description: Target Fleet plan ID from `list-plans`.
+          type: string
+          format: uuid
+        price_id:
+          description: Optional Billing Price ID for the target plan.
+          type: string
+          format: uuid
+        interval:
+          $ref: "#/components/schemas/SubscriptionBillingInterval"
+        interval_count:
+          type: integer
+          format: int32
+          minimum: 1
+        effective:
+          $ref: "#/components/schemas/PlanChangeEffective"
+        checkout:
+          $ref: "#/components/schemas/CheckoutOptions"
+      additionalProperties: false
+    SubscriptionCheckoutResponse:
+      type: object
+      required:
+        - subscription
+        - checkout_session_id
+        - order_id
+      properties:
+        subscription:
+          $ref: "#/components/schemas/ProjectSubscriptionResource"
+        checkout_session_id:
+          type: string
+          format: uuid
+        order_id:
+          type:
+            - string
+            - "null"
+          format: uuid
       additionalProperties: false
