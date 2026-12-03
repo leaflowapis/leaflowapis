@@ -211,8 +211,16 @@ components:
       $ref: ./orders.yaml#/components/schemas/OrderCancel
     CancellationPreviewRequest:
       $ref: ./cancellations.yaml#/components/schemas/CancellationPreviewRequest
+    CancellationModeUnavailableReason:
+      $ref: ./cancellations.yaml#/components/schemas/CancellationModeUnavailableReason
     CancellationPreview:
       $ref: ./cancellations.yaml#/components/schemas/CancellationPreview
+    CancellationPreviewOption:
+      $ref: ./cancellations.yaml#/components/schemas/CancellationPreviewOption
+    CancellationPreviewRefund:
+      $ref: ./cancellations.yaml#/components/schemas/CancellationPreviewRefund
+    CancellationPreviewRefundItem:
+      $ref: ./cancellations.yaml#/components/schemas/CancellationPreviewRefundItem
     CancellationPreviewItem:
       $ref: ./cancellations.yaml#/components/schemas/CancellationPreviewItem
     CancellationCreate:

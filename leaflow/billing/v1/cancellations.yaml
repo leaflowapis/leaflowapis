@@ -130,7 +130,18 @@ paths:
   /api/v1/cancellations:preview:
     query:
       summary: Preview a cancellation
-      description: What creating the cancellation now would return, per item and in total. Nothing is canceled, ended or refunded. Open to the owner of the items' current billing account and to members of their project; refused for the same states as creating it, including 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED`.
+      description: |-
+        Evaluates both `immediate` and `period_end` cancellation modes for these items in one snapshot, per item and in
+        total. Nothing is canceled, ended or refunded. Open to the owner of the items' current billing account and to
+        members of their project.
+
+        Mode-independent failures refuse the request as creating a cancellation does, including 400
+        `BILLING_CANCELLATION_INVALID`, 409 `BILLING_CANCELLATION_CONFLICT` when an item is not serving or has ended,
+        409 `BILLING_SUBSCRIPTION_OPERATION_PENDING`, 409 `BILLING_ORDER_PAYMENT_IN_FLIGHT`, and 422
+        `BILLING_CANCELLATION_TERMS_UNSET`. Mode-specific restrictions are reported on each entry of `options` with
+        `available: false` and `unavailable_reason` instead of failing the request; when `immediate` hits the monthly
+        refund quota (`refund_quota_exceeded`), its `proration_date`, `refund_quota_cost` and `refund` amounts are still
+        returned.
       operationId: preview-cancellation
       tags:
         - cancellations
@@ -197,11 +208,11 @@ components:
         mode:
           $ref: ../../billing/type/v1/cancellation.yaml#/components/schemas/CancellationMode
         proration_date:
-          description: "For `immediate`, the preview's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted."
+          description: "For `immediate`, the `immediate` option's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted."
           type: string
           format: date-time
         expected_refundable_amount:
-          description: The preview's `refundable_amount`; the cancellation is refused when the refund differs.
+          description: The selected option's `refund.refundable_amount`; the cancellation is refused when the refund differs.
           allOf:
             - $ref: ../../type/v1/money.yaml#/components/schemas/Money
             - type: string
@@ -444,14 +455,9 @@ components:
         - mode
         - requested_at
     CancellationPreviewRequest:
-      description: "What ending these items together would return, for one mode; preview `immediate` and `period_end` separately to compare. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`)."
+      description: "Subscription items to preview ending together across both `immediate` and `period_end` modes. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`)."
       type: object
       properties:
-        billing_account_id:
-          description: A billing account you own that currently pays for every item.
-          type: integer
-          format: int64
-          minimum: 1
         items:
           description: The items to end together, all of one service, including every item released with a resource.
           type: array
@@ -459,17 +465,89 @@ components:
           maxItems: 50
           items:
             $ref: "#/components/schemas/CancellationItemInput"
-        mode:
-          $ref: ../../billing/type/v1/cancellation.yaml#/components/schemas/CancellationMode
       required:
-        - billing_account_id
         - items
-        - mode
       additionalProperties: false
+    CancellationModeUnavailableReason:
+      description: |-
+        Why a cancellation mode cannot be created for these items right now:
+
+        - `period_end_only`: (`immediate`) a licensed item's agreed cancellation terms allow only `period_end` while its paid period remains.
+        - `refund_quota_exceeded`: (`immediate`) `refund_quota_cost` exceeds `refund_quota.remaining`; `proration_date`, `refund_quota_cost` and `refund` are still returned.
+        - `no_paid_term`: (`period_end`) none of the items is licensed, so there is no paid period to wait for.
+        - `term_ended`: (`period_end`) a licensed item's current paid period has already ended.
+        - `schedules_differ`: (`period_end`) the licensed items' current paid periods end at different times.
+      type: string
+      enum:
+        - period_end_only
+        - refund_quota_exceeded
+        - no_paid_term
+        - term_ended
+        - schedules_differ
     CancellationPreview:
       description: |-
-        What the cancellation would return, per item and in total, as of now. Give `proration_date` and
-        `refundable_amount` when creating the cancellation.
+        Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating
+        the cancellation with an available option, pass its `mode`, its `refund.refundable_amount` as
+        `expected_refundable_amount`, and for `immediate` its `proration_date`.
+      type: object
+      properties:
+        billing_account_id:
+          description: The billing account that currently pays for these items and whose monthly refund quota applies.
+          type: integer
+          format: int64
+        currency:
+          type: string
+        refund_quota:
+          $ref: "#/components/schemas/RefundQuota"
+        items:
+          description: Shared details of each subscription item in the previewed set, in request order.
+          type: array
+          items:
+            $ref: "#/components/schemas/CancellationPreviewItem"
+        options:
+          description: Both cancellation modes evaluated against the same snapshot, always ordered `immediate` then `period_end`.
+          type: array
+          items:
+            $ref: "#/components/schemas/CancellationPreviewOption"
+      required:
+        - billing_account_id
+        - currency
+        - items
+        - options
+    CancellationPreviewOption:
+      description: |-
+        Evaluation of one cancellation mode for the previewed items. When `available` is true, `unavailable_reason` is
+        absent and `refund` is present. When `available` is false, `unavailable_reason` explains why; `refund` is
+        present only when `unavailable_reason` is `refund_quota_exceeded`.
+      type: object
+      properties:
+        mode:
+          $ref: ../../billing/type/v1/cancellation.yaml#/components/schemas/CancellationMode
+        available:
+          description: Whether creating a cancellation with this mode is currently allowed.
+          type: boolean
+        unavailable_reason:
+          $ref: "#/components/schemas/CancellationModeUnavailableReason"
+        scheduled_at:
+          description: For `period_end`, the release time if created now, resolved from the current terms. Present when `refund` is returned. Creating the cancellation fixes its release time; later term changes do not move it.
+          type: string
+          format: date-time
+        proration_date:
+          description: For `immediate`, the second the refund is computed as of. Present when `refund` is returned; pass it when creating an available `immediate` cancellation.
+          type: string
+          format: date-time
+        refund_quota_cost:
+          description: How much of the monthly refund quota creating this option would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded. Present when `refund_quota` is present and `refund` is returned.
+          type: integer
+          minimum: 0
+        refund:
+          $ref: "#/components/schemas/CancellationPreviewRefund"
+      required:
+        - mode
+        - available
+    CancellationPreviewRefund:
+      description: |-
+        Total and per-item refund amounts for a cancellation option.
 
         - `unused_amount`: before tax, the amount paid for the current periods in proportion to the time remaining.
         - `short_rate_surcharge_amount`: before tax, the part of `forfeited_amount` due to the short rate of the
@@ -480,24 +558,10 @@ components:
         - `credit_amount`: the part restored to the credit grants that paid.
         - `tax_amount`: the tax included in `refundable_amount`.
         - `forfeited_amount`: before tax, the part of `unused_amount` the refund terms do not return.
-        - `refund_quota`: the billing account's monthly refund quota and what this cancellation would cost of it;
-          absent when refunds are not limited.
 
         Metered and one-time items show zero; their usage until release is charged as usual.
       type: object
       properties:
-        mode:
-          $ref: ../../billing/type/v1/cancellation.yaml#/components/schemas/CancellationMode
-        scheduled_at:
-          description: For `period_end`, the release time if created now, resolved from the current terms. Creating the cancellation fixes its release time; later term changes do not move it.
-          type: string
-          format: date-time
-        proration_date:
-          description: For `immediate`, the second the refund is computed as of. Give it when creating the cancellation.
-          type: string
-          format: date-time
-        currency:
-          type: string
         unused_amount:
           $ref: ../../type/v1/money.yaml#/components/schemas/Money
         short_rate_surcharge_amount:
@@ -512,15 +576,12 @@ components:
           $ref: ../../type/v1/money.yaml#/components/schemas/Money
         forfeited_amount:
           $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        refund_quota:
-          $ref: "#/components/schemas/RefundQuota"
         items:
+          description: Per-item refund amounts, in the same order as `CancellationPreview.items`.
           type: array
           items:
-            $ref: "#/components/schemas/CancellationPreviewItem"
+            $ref: "#/components/schemas/CancellationPreviewRefundItem"
       required:
-        - mode
-        - currency
         - unused_amount
         - short_rate_surcharge_amount
         - refundable_amount
@@ -529,8 +590,38 @@ components:
         - tax_amount
         - forfeited_amount
         - items
+    CancellationPreviewRefundItem:
+      description: Refund amounts for one subscription item under a cancellation option.
+      type: object
+      properties:
+        subscription_item_id:
+          type: string
+          format: uuid
+        unused_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        short_rate_surcharge_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        refundable_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        refund_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        credit_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        tax_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        forfeited_amount:
+          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+      required:
+        - subscription_item_id
+        - unused_amount
+        - short_rate_surcharge_amount
+        - refundable_amount
+        - refund_amount
+        - credit_amount
+        - tax_amount
+        - forfeited_amount
     RefundQuota:
-      description: How many subscriptions the billing account may end early with a refund in the current UTC calendar month, and what the previewed cancellation would cost of it.
+      description: How many subscriptions the billing account may end early with a refund in the current UTC calendar month, before the previewed cancellation. Absent when refunds are not limited; each option carries its own `refund_quota_cost`.
       type: object
       properties:
         limit:
@@ -545,10 +636,6 @@ components:
           description: Left this month before the previewed cancellation; `limit` minus `used`, never below zero.
           type: integer
           minimum: 0
-        cost:
-          description: What creating the previewed cancellation would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded; creating it is refused when greater than `remaining`.
-          type: integer
-          minimum: 0
         reset_at:
           description: When the next month begins and `used` starts again from zero.
           type: string
@@ -557,10 +644,9 @@ components:
         - limit
         - used
         - remaining
-        - cost
         - reset_at
     CancellationPreviewItem:
-      description: One subscription item of the previewed cancellation.
+      description: Shared details of one subscription item in the previewed cancellation.
       type: object
       properties:
         subscription_item_id:
@@ -587,20 +673,16 @@ components:
         auto_renew:
           description: Whether the item's subscription renews automatically now. Creating a cancellation of every continuing item of the subscription turns it off; withdrawing it turns it back on for a subscription with only metered items but not for one with licensed items.
           type: boolean
-        unused_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        short_rate_surcharge_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        refundable_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        refund_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        credit_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        tax_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
-        forfeited_amount:
-          $ref: ../../type/v1/money.yaml#/components/schemas/Money
+        cancellation_policy:
+          $ref: ./prices.yaml#/components/schemas/CancellationPolicy
+        current_term_end:
+          description: End of the item's subscription's current paid or trial period. Absent for items without a paid term.
+          type: string
+          format: date-time
+        trial_end:
+          description: End of the active free trial while the item's subscription is trialing; absent otherwise.
+          type: string
+          format: date-time
       required:
         - subscription_item_id
         - subscription_id
@@ -609,10 +691,3 @@ components:
         - type
         - usage_type
         - auto_renew
-        - unused_amount
-        - short_rate_surcharge_amount
-        - refundable_amount
-        - refund_amount
-        - credit_amount
-        - tax_amount
-        - forfeited_amount
