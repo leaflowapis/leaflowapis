@@ -279,6 +279,7 @@ tags:
   - name: Machine
   - name: MachineGroup
   - name: Telemetry
+  - name: Dashboard
   - name: Enrollment
   - name: Command
   - name: Directory
@@ -861,6 +862,288 @@ paths:
       responses:
         "204":
           description: Removed
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/dashboards:
+    get:
+      summary: List custom telemetry dashboards
+      description: |-
+        Returns the custom monitoring dashboards of the current project, ordered by `sort_order`
+        ascending and then `name` ascending.
+      operationId: list-dashboards
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
+        - name: keyword
+          in: query
+          description: Match the dashboard name or description, case-insensitively
+          explode: false
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardList"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Create a custom telemetry dashboard
+      description: |-
+        Creates a custom monitoring dashboard in the current project. A project may have at most
+        50 dashboards, and each dashboard may reference at most 200 machines.
+
+        Requires `fleet:dashboards.manage`.
+
+        Fails with:
+        - `DASHBOARD_NAME_TAKEN` when another dashboard in the project uses the name;
+        - `DASHBOARD_LIMIT_REACHED` when the project already has 50 dashboards;
+        - `MACHINE_NOT_FOUND` when any requested machine does not belong to the project.
+      operationId: create-dashboard
+      tags:
+        - Dashboard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDashboardRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/dashboards/{dashboardId}:
+    get:
+      summary: Get a custom telemetry dashboard
+      description: Returns the dashboard metadata, visibility policy, and ordered active machines.
+      operationId: get-dashboard
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Update a custom telemetry dashboard
+      description: |-
+        Updates dashboard metadata, public sharing flag, or field visibility policy. Disabling
+        public sharing immediately revokes real-time broadcast across all replicas.
+
+        Requires `fleet:dashboards.manage`.
+      operationId: update-dashboard
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDashboardRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Delete a custom telemetry dashboard
+      description: |-
+        Permanently deletes a custom dashboard and revokes any active public sharing stream.
+
+        Requires `fleet:dashboards.manage`.
+      operationId: delete-dashboard
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/dashboards/{dashboardId}/machines:
+    put:
+      summary: Replace ordered machines on a dashboard
+      description: |-
+        Atomically replaces the ordered machine list (with optional per-dashboard alias and public
+        note) on the specified dashboard. Supports up to 200 machines.
+
+        Requires `fleet:dashboards.manage`.
+      operationId: set-dashboard-machines
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetDashboardMachinesRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/dashboards/{dashboardId}/import-group:
+    post:
+      summary: Import machines from a machine group into a dashboard
+      description: |-
+        Appends active machines from the given machine group that are not already on the dashboard,
+        preserving existing items and respecting the 200-machine dashboard cap.
+
+        Requires `fleet:dashboards.manage`.
+      operationId: import-dashboard-group
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportDashboardGroupRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/dashboards/{dashboardId}:resetShareToken:
+    post:
+      summary: Reset a dashboard share token
+      description: |-
+        Rotates both the public `share_token` and the underlying EventBus stream key so previous
+        links and real-time subscriptions are immediately revoked.
+
+        Requires `fleet:dashboards.manage`.
+      operationId: reset-dashboard-share-token
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDetailResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/public/dashboards/{shareToken}:
+    get:
+      summary: Get a publicly shared telemetry dashboard
+      description: |-
+        Returns a strictly sanitized, read-only snapshot of a publicly shared dashboard together
+        with an optional short-lived, single-topic EventBus read ticket. Does not require
+        authentication. Returns `404 DASHBOARD_NOT_FOUND` whenever the token is unknown or public
+        sharing is disabled.
+      operationId: get-public-dashboard
+      tags:
+        - Dashboard
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/DashboardShareToken"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDashboardResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/public/dashboards/{shareToken}/ticket:
+    post:
+      summary: Renew a read-only EventBus ticket for a public dashboard
+      description: |-
+        Issues a fresh read-only EventBus ticket scoped strictly to this public dashboard's opaque
+        broadcast stream key and renews its debounced telemetry watch lease. Does not require
+        authentication. Returns `404 DASHBOARD_NOT_FOUND` when unknown or disabled.
+      operationId: issue-public-dashboard-ticket
+      tags:
+        - Dashboard
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/DashboardShareToken"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDashboardTicket"
         default:
           description: Error
           content:
@@ -2606,12 +2889,9 @@ paths:
         Fails with:
         - `SESSION_CLOSED` when the session has ended;
         - `SESSION_ACCESS_DENIED` when the caller may not join the session;
-        - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
-          permit relayed graphical sessions;
-        - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
-          allowance;
-        - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
-          relayed connection limit.
+        - `RELAY_NOT_ALLOWED` when `relay=true` and the effective plan disables relayed connections;
+        - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project or free-tier owner
+          reached its active relayed connection limit.
       operationId: get-session-rtc-configuration
       tags:
         - Participant
@@ -3082,6 +3362,23 @@ components:
       schema:
         type: string
         format: uuid
+    DashboardId:
+      name: dashboardId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DashboardShareToken:
+      name: shareToken
+      in: path
+      required: true
+      description: High-entropy share token for a publicly shared dashboard
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 64
+        pattern: "^[A-Za-z0-9_-]+$"
     LocalUsername:
       name: username
       in: path
@@ -5584,19 +5881,9 @@ components:
         - max_participants_per_session
         - max_sessions_per_account
         - max_directory_groups
-        - port_forward_allowed
-        - unattended_registration_allowed
         - automatic_privilege_review_allowed
-        - relay_minutes_per_month
-        - relay_max_session_minutes
         - max_concurrent_relay_sessions
-        - relay_files_allowed
-        - relay_max_file_size_bytes
-        - relay_desktop_allowed
-        - relay_ports_allowed
-        - relay_desktop_max_bitrate_kbps
-        - relay_desktop_max_fps
-        - retention_days
+        - relay_idle_timeout_minutes
       properties:
         max_machines:
           description: Maximum machines in a project; null means unlimited.
@@ -5613,7 +5900,7 @@ components:
           format: int32
           minimum: 1
         max_participants_per_session:
-          description: Maximum concurrent participants in a single session.
+          description: Maximum distinct collaborating users in a single session (the session owner may still connect from multiple tabs or devices).
           type: integer
           format: int32
           minimum: 1
@@ -5629,67 +5916,21 @@ components:
             - "null"
           format: int32
           minimum: 1
-        port_forward_allowed:
-          description: Whether loopback port forwarding and Unix socket direct dial (used by web IDE and port preview) are allowed.
-          type: boolean
-        unattended_registration_allowed:
-          description: Whether creating unattended machine registration tokens through the tenant API is allowed.
-          type: boolean
         automatic_privilege_review_allowed:
           description: Whether AI automatic privilege review mode is allowed on project machines.
           type: boolean
-        relay_minutes_per_month:
-          description: Monthly TURN relay allowance in minutes; 0 disables relay, null means unlimited.
-          type:
-            - integer
-            - "null"
-          format: int32
-          minimum: 0
-        relay_max_session_minutes:
-          description: Maximum duration in minutes of a single relayed connection; null means unlimited per connection.
-          type:
-            - integer
-            - "null"
-          format: int32
-          minimum: 1
         max_concurrent_relay_sessions:
-          description: Maximum concurrent relayed connections in a project; 0 means unlimited.
-          type: integer
+          description: Maximum simultaneous active relayed connections in a project (also caps total free-tier relayed connections per owner); 0 disables relay, null means unlimited.
+          type:
+            - integer
+            - "null"
           format: int32
           minimum: 0
-        relay_files_allowed:
-          description: Whether file transfer and browsing are allowed over relayed connections.
-          type: boolean
-        relay_max_file_size_bytes:
-          description: Maximum size in bytes of a single regular file transferred over a relayed connection; null means unlimited.
+        relay_idle_timeout_minutes:
+          description: Minutes of input inactivity after which relayed client connections automatically release their relay slot while keeping the remote session alive; null disables idle sleep.
           type:
             - integer
             - "null"
-          format: int64
-          minimum: 1
-        relay_desktop_allowed:
-          description: Whether graphical desktop or seamless sessions are allowed over relayed connections.
-          type: boolean
-        relay_ports_allowed:
-          description: Whether port forwarding is allowed over relayed connections (also requires `port_forward_allowed`).
-          type: boolean
-        relay_desktop_max_bitrate_kbps:
-          description: Sustained graphical bitrate cap in kbps over relayed connections; null means uncapped.
-          type:
-            - integer
-            - "null"
-          format: int32
-          minimum: 1
-        relay_desktop_max_fps:
-          description: Maximum graphical frame rate over relayed connections; null means uncapped.
-          type:
-            - integer
-            - "null"
-          format: int32
-          minimum: 1
-        retention_days:
-          description: Number of days machine events, privilege requests, and registrations are retained.
-          type: integer
           format: int32
           minimum: 1
       additionalProperties: false
@@ -5812,11 +6053,9 @@ components:
         - machines_used
         - machine_groups_used
         - directory_groups_used
-        - relay_used_seconds
-        - relay_limit_seconds
-        - relay_reset_at
         - active_relay_sessions
-        - user_free_relay_used_seconds
+        - relay_concurrency_limit
+        - owner_free_relay_sessions
       properties:
         machines_used:
           type: integer
@@ -5830,31 +6069,23 @@ components:
           type: integer
           format: int32
           minimum: 0
-        relay_used_seconds:
-          type: integer
-          format: int64
-          minimum: 0
-        relay_limit_seconds:
-          description: Monthly relay limit in seconds for the effective plan; null means unlimited.
-          type:
-            - integer
-            - "null"
-          format: int64
-          minimum: 0
-        relay_reset_at:
-          description: Start of the next UTC month when monthly relay usage resets.
-          type: string
-          format: date-time
         active_relay_sessions:
           type: integer
           format: int32
           minimum: 0
-        user_free_relay_used_seconds:
-          description: Calling user's monthly free-tier relay usage across all free projects in seconds; null when the project is on a paid plan.
+        relay_concurrency_limit:
+          description: Maximum simultaneous active relayed connections for the effective plan; 0 disables relay, null means unlimited.
           type:
             - integer
             - "null"
-          format: int64
+          format: int32
+          minimum: 0
+        owner_free_relay_sessions:
+          description: Active free-tier relayed connections across all free projects owned by this project's owner; null when the project is on a paid plan.
+          type:
+            - integer
+            - "null"
+          format: int32
           minimum: 0
       additionalProperties: false
     ProjectSubscriptionResource:
@@ -6003,4 +6234,499 @@ components:
             - string
             - "null"
           format: uuid
+      additionalProperties: false
+    DashboardVisibility:
+      type: object
+      description: Field whitelist applied when serving a dashboard publicly and pushing public telemetry.
+      required:
+        - show_cpu
+        - show_memory
+        - show_disk
+        - show_network
+        - show_load
+        - show_uptime
+        - show_country
+        - show_os
+        - show_hardware
+        - show_cpu_model
+        - show_gpu
+        - show_temperatures
+        - show_processes
+        - show_rtt
+      properties:
+        show_cpu:
+          type: boolean
+        show_memory:
+          type: boolean
+        show_disk:
+          type: boolean
+        show_network:
+          type: boolean
+        show_load:
+          type: boolean
+        show_uptime:
+          type: boolean
+        show_country:
+          type: boolean
+        show_os:
+          type: boolean
+        show_hardware:
+          type: boolean
+        show_cpu_model:
+          type: boolean
+        show_gpu:
+          type: boolean
+        show_temperatures:
+          type: boolean
+        show_processes:
+          type: boolean
+        show_rtt:
+          type: boolean
+      additionalProperties: false
+    DashboardVisibilityPatch:
+      type: object
+      description: Partial update to a dashboard's public field whitelist; omitted fields retain their default or current value.
+      properties:
+        show_cpu:
+          type: boolean
+        show_memory:
+          type: boolean
+        show_disk:
+          type: boolean
+        show_network:
+          type: boolean
+        show_load:
+          type: boolean
+        show_uptime:
+          type: boolean
+        show_country:
+          type: boolean
+        show_os:
+          type: boolean
+        show_hardware:
+          type: boolean
+        show_cpu_model:
+          type: boolean
+        show_gpu:
+          type: boolean
+        show_temperatures:
+          type: boolean
+        show_processes:
+          type: boolean
+        show_rtt:
+          type: boolean
+      additionalProperties: false
+    DashboardResource:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - sort_order
+        - is_public
+        - share_token
+        - visibility
+        - machine_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          format: int32
+        is_public:
+          type: boolean
+        share_token:
+          description: Public share token when generated, or null when the dashboard has never been shared
+          type:
+            - string
+            - "null"
+          maxLength: 64
+        visibility:
+          $ref: "#/components/schemas/DashboardVisibility"
+        machine_count:
+          type: integer
+          format: int64
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    DashboardList:
+      type: object
+      required:
+        - items
+        - total_count
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardResource"
+        total_count:
+          type: integer
+          format: int64
+          minimum: 0
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        page_size:
+          type: integer
+          format: int32
+          minimum: 1
+      additionalProperties: false
+    DashboardMachineResource:
+      type: object
+      required:
+        - item_id
+        - machine_id
+        - machine_name
+        - display_name
+        - public_note
+        - sort_order
+        - online
+        - telemetry_supported
+        - country_code
+        - architecture
+        - operating_system
+        - machine_group_ids
+      properties:
+        item_id:
+          description: Opaque item identifier used as the card key on public shared views
+          type: string
+          format: uuid
+        machine_id:
+          type: string
+          format: uuid
+        machine_name:
+          type: string
+          maxLength: 128
+        display_name:
+          description: Optional per-dashboard alias; empty means fall back to machine_name
+          type: string
+          maxLength: 64
+        public_note:
+          description: Optional short label shown on the public dashboard card
+          type: string
+          maxLength: 120
+        sort_order:
+          type: integer
+          format: int32
+        online:
+          type: boolean
+        telemetry_supported:
+          type: boolean
+        country_code:
+          type:
+            - string
+            - "null"
+          maxLength: 8
+        architecture:
+          type: string
+          maxLength: 64
+        operating_system:
+          oneOf:
+            - $ref: "#/components/schemas/OperatingSystem"
+            - type: "null"
+        hardware:
+          $ref: "#/components/schemas/MachineHardware"
+        machine_group_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    DashboardDetailResource:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - sort_order
+        - is_public
+        - share_token
+        - visibility
+        - items
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          format: int32
+        is_public:
+          type: boolean
+        share_token:
+          type:
+            - string
+            - "null"
+          maxLength: 64
+        visibility:
+          $ref: "#/components/schemas/DashboardVisibility"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardMachineResource"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    CreateDashboardRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          format: int32
+        is_public:
+          type: boolean
+        visibility:
+          $ref: "#/components/schemas/DashboardVisibilityPatch"
+        machine_ids:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    UpdateDashboardRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          format: int32
+        is_public:
+          type: boolean
+        visibility:
+          $ref: "#/components/schemas/DashboardVisibilityPatch"
+      additionalProperties: false
+    DashboardMachineInput:
+      type: object
+      required:
+        - machine_id
+      properties:
+        machine_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          maxLength: 64
+        public_note:
+          type: string
+          maxLength: 120
+        sort_order:
+          type: integer
+          format: int32
+      additionalProperties: false
+    SetDashboardMachinesRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DashboardMachineInput"
+      additionalProperties: false
+    ImportDashboardGroupRequest:
+      type: object
+      required:
+        - machine_group_id
+      properties:
+        machine_group_id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    PublicDashboardHardware:
+      type: object
+      description: Sanitized static hardware subset allowed by the dashboard's visibility policy.
+      required:
+        - cpu_cores
+        - cpu_model
+        - memory_total_bytes
+        - swap_total_bytes
+        - disk_total_bytes
+        - virtualization
+        - gpus
+      properties:
+        cpu_cores:
+          type: integer
+          format: int32
+          minimum: 0
+        cpu_model:
+          type:
+            - string
+            - "null"
+          maxLength: 255
+        memory_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        swap_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        disk_total_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        virtualization:
+          type: string
+          maxLength: 64
+        gpus:
+          type: array
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/MachineGpu"
+      additionalProperties: false
+    PublicDashboardMachineResource:
+      type: object
+      description: Strictly sanitized public machine card. Never exposes project_id, machine_id, hostname, public_key, kernel_release, agent_version, features, or IP addresses.
+      required:
+        - item_id
+        - display_name
+        - public_note
+        - sort_order
+        - online
+        - telemetry_supported
+        - country_code
+        - os_id
+        - os_name
+        - architecture
+        - hardware
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          maxLength: 128
+        public_note:
+          type: string
+          maxLength: 120
+        sort_order:
+          type: integer
+          format: int32
+        online:
+          type: boolean
+        telemetry_supported:
+          type: boolean
+        country_code:
+          type:
+            - string
+            - "null"
+          maxLength: 8
+        os_id:
+          type:
+            - string
+            - "null"
+          maxLength: 64
+        os_name:
+          type:
+            - string
+            - "null"
+          maxLength: 128
+        architecture:
+          type:
+            - string
+            - "null"
+          maxLength: 64
+        hardware:
+          oneOf:
+            - $ref: "#/components/schemas/PublicDashboardHardware"
+            - type: "null"
+      additionalProperties: false
+    PublicDashboardTicket:
+      type: object
+      description: Short-lived read-only EventBus ticket restricted to a single opaque public dashboard topic.
+      required:
+        - ticket
+        - topic
+        - expires_at
+        - watch_lease_expires_at
+      properties:
+        ticket:
+          type: string
+          maxLength: 4096
+        topic:
+          type: string
+          maxLength: 256
+        expires_at:
+          type: string
+          format: date-time
+        watch_lease_expires_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    PublicDashboardResource:
+      type: object
+      required:
+        - name
+        - description
+        - visibility
+        - items
+        - realtime
+        - updated_at
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 255
+        visibility:
+          $ref: "#/components/schemas/DashboardVisibility"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicDashboardMachineResource"
+        realtime:
+          oneOf:
+            - $ref: "#/components/schemas/PublicDashboardTicket"
+            - type: "null"
+        updated_at:
+          type: string
+          format: date-time
       additionalProperties: false
