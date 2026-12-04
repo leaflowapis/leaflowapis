@@ -1150,6 +1150,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/v1/public/dashboards/{shareToken}/comparison:
+    get:
+      summary: Compare the caller's project capacity against a public dashboard's owning project
+      description: |-
+        Compares the total reported hardware capacity of the caller's current project (identified
+        strictly by the `bearerAuth` scoped token) against the owning project of the publicly shared
+        dashboard using coarsened, anonymized platform-wide percentiles (`0`–`99`).
+
+        Never exposes the target project's `project_id`, cohort size, machine counts, or raw
+        CPU/memory/disk totals. Responses carry `Cache-Control: private, no-store`. Returns
+        `404 DASHBOARD_NOT_FOUND` whenever the token is unknown, sharing is disabled, or the target
+        project fails `trait.Read`. Returns `200` with `available: false` and a typed
+        `unavailable_reason` when comparison is disallowed by visibility policy, the caller is
+        viewing their own project, the platform cohort is below the anonymity floor, or either
+        project has no reported hardware yet.
+      operationId: get-public-dashboard-comparison
+      tags:
+        - Dashboard
+      parameters:
+        - $ref: "#/components/parameters/DashboardShareToken"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDashboardComparisonResource"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/telemetry:watch:
     post:
       summary: Watch live machine telemetry
@@ -6729,4 +6762,139 @@ components:
         updated_at:
           type: string
           format: date-time
+      additionalProperties: false
+    CapacityComparisonBasis:
+      type: string
+      description: Scope of hardware capacity aggregated for comparison.
+      enum:
+        - project_total
+    CapacityComparisonRelation:
+      type: string
+      description: Directional composite capacity relationship from the viewer project's perspective.
+      enum:
+        - ahead
+        - behind
+        - tied
+        - same_project
+    CapacityDimensionRelation:
+      type: string
+      description: Directional single-dimension capacity relationship from the viewer project's perspective.
+      enum:
+        - ahead
+        - behind
+        - tied
+    CapacityComparisonUnavailableReason:
+      type: string
+      description: Typed reason why percentile comparison values are omitted when `available` is false.
+      enum:
+        - same_project
+        - hardware_hidden
+        - insufficient_cohort
+        - viewer_empty
+        - target_empty
+    CapacityDimensionComparison:
+      type: object
+      description: Anonymized percentile standing on a single hardware dimension.
+      required:
+        - relation
+        - viewer_percentile
+        - target_percentile
+        - delta_percentile
+      properties:
+        relation:
+          $ref: "#/components/schemas/CapacityDimensionRelation"
+        viewer_percentile:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 99
+          description: Percentage of eligible projects (`0`–`99`) strictly below the viewer's project on this dimension.
+        target_percentile:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 99
+          description: Percentage of eligible projects (`0`–`99`) strictly below the target dashboard's project on this dimension.
+        delta_percentile:
+          type: integer
+          format: int32
+          minimum: -99
+          maximum: 99
+          description: Signed percentile-point gap (`viewer_percentile - target_percentile`).
+      additionalProperties: false
+    CapacityComparisonDimensions:
+      type: object
+      description: Per-dimension anonymized percentile standings (CPU cores, RAM, disk).
+      required:
+        - cpu
+        - memory
+        - disk
+      properties:
+        cpu:
+          $ref: "#/components/schemas/CapacityDimensionComparison"
+        memory:
+          $ref: "#/components/schemas/CapacityDimensionComparison"
+        disk:
+          $ref: "#/components/schemas/CapacityDimensionComparison"
+      additionalProperties: false
+    PublicDashboardComparisonResource:
+      type: object
+      description: Anonymized platform-wide percentile comparison between the caller's project total capacity and a public dashboard's owning project total capacity. Never exposes target project IDs, cohort size, machine counts, or raw hardware totals.
+      required:
+        - available
+        - unavailable_reason
+        - relation
+        - basis
+        - viewer_percentile
+        - target_percentile
+        - delta_percentile
+        - dimensions
+        - computed_at
+      properties:
+        available:
+          type: boolean
+          description: True when percentile fields are populated and safe to display.
+        unavailable_reason:
+          oneOf:
+            - $ref: "#/components/schemas/CapacityComparisonUnavailableReason"
+            - type: "null"
+        relation:
+          oneOf:
+            - $ref: "#/components/schemas/CapacityComparisonRelation"
+            - type: "null"
+        basis:
+          $ref: "#/components/schemas/CapacityComparisonBasis"
+        viewer_percentile:
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 0
+          maximum: 99
+          description: Percentage of eligible projects (`0`–`99`) strictly below the viewer's project by composite score.
+        target_percentile:
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 0
+          maximum: 99
+          description: Percentage of eligible projects (`0`–`99`) strictly below the target project by composite score.
+        delta_percentile:
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: -99
+          maximum: 99
+          description: Signed difference (`viewer_percentile - target_percentile`); negative means the viewer is behind.
+        dimensions:
+          description: Per-dimension percentile standings (CPU cores, RAM, disk); null when `available` is false.
+          oneOf:
+            - $ref: "#/components/schemas/CapacityComparisonDimensions"
+            - type: "null"
+        computed_at:
+          type: string
+          format: date-time
+          description: Timestamp of the cached platform capacity snapshot used for this comparison.
       additionalProperties: false
