@@ -367,6 +367,7 @@ components:
         - http
         - batch_ping
         - find_ping
+        - batch_tcpping
     MonitorProbeType:
       type: string
       description: Finite probe types eligible for scheduled continuous monitoring.
@@ -1257,6 +1258,15 @@ components:
           format: int32
           minimum: 1
           maximum: 65535
+        ports:
+          description: Ordered TCP destination ports for `batch_tcpping` (max 4, defaults to `[443, 80]` when both `ports` and `port` are omitted).
+          type: array
+          maxItems: 4
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 65535
         dns_record_type:
           $ref: "#/components/schemas/DnsRecordType"
         dns_transport:
@@ -1299,7 +1309,7 @@ components:
           items:
             $ref: "#/components/schemas/HttpHeader"
         cidr_filter:
-          description: Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`).
+          description: Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` / `batch_tcpping` (default `true`).
           type: boolean
         cidr_gateway:
           $ref: "#/components/schemas/CidrGateway"
@@ -2240,6 +2250,132 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BatchPingItem"
+    BatchTcpPingStatus:
+      type: string
+      description: TCP handshake outcome observed for a `batch_tcpping` target (`open` = SYN-ACK, `refused` = TCP RST / ECONNREFUSED 1-RTT, `timeout` = no reply, `error` = resolution/policy/rate-limit failure).
+      enum:
+        - open
+        - refused
+        - timeout
+        - error
+    BatchTcpPingItem:
+      type: object
+      required:
+        - index
+        - target
+        - resolved_ip
+        - address_family
+        - sent_count
+        - received_count
+        - lost_count
+        - packet_loss_rate
+        - port
+        - status
+        - min_ms
+        - avg_ms
+        - max_ms
+        - error_code
+        - error_message
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          format: int32
+          minimum: 0
+        target:
+          type: string
+        resolved_ip:
+          type:
+            - string
+            - "null"
+        address_family:
+          anyOf:
+            - $ref: "#/components/schemas/AddressFamily"
+            - type: "null"
+        sent_count:
+          type: integer
+          format: int32
+          minimum: 0
+        received_count:
+          type: integer
+          format: int32
+          minimum: 0
+        lost_count:
+          type: integer
+          format: int32
+          minimum: 0
+        packet_loss_rate:
+          type: number
+          format: double
+        port:
+          type:
+            - integer
+            - "null"
+          format: int32
+        status:
+          $ref: "#/components/schemas/BatchTcpPingStatus"
+        min_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        avg_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        max_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        error_code:
+          type:
+            - string
+            - "null"
+        error_message:
+          type:
+            - string
+            - "null"
+    BatchTcpPingSample:
+      type: object
+      required:
+        - total_count
+        - completed_count
+        - alive_count
+        - open_count
+        - refused_count
+        - delta
+        - items
+      additionalProperties: false
+      properties:
+        total_count:
+          type: integer
+          format: int32
+          minimum: 0
+        completed_count:
+          type: integer
+          format: int32
+          minimum: 0
+        alive_count:
+          type: integer
+          format: int32
+          minimum: 0
+        open_count:
+          type: integer
+          format: int32
+          minimum: 0
+        refused_count:
+          type: integer
+          format: int32
+          minimum: 0
+        delta:
+          description: True for incremental real-time stream updates; false for cumulative snapshots.
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchTcpPingItem"
     FindPingSample:
       type: object
       required:
@@ -2333,6 +2469,10 @@ components:
         batch_ping:
           anyOf:
             - $ref: "#/components/schemas/BatchPingSample"
+            - type: "null"
+        batch_tcpping:
+          anyOf:
+            - $ref: "#/components/schemas/BatchTcpPingSample"
             - type: "null"
         find_ping:
           anyOf:

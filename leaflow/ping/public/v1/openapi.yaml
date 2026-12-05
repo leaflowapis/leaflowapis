@@ -179,6 +179,12 @@ components:
       $ref: ../../v1/openapi.yaml#/components/schemas/BatchPingItem
     BatchPingSample:
       $ref: ../../v1/openapi.yaml#/components/schemas/BatchPingSample
+    BatchTcpPingStatus:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchTcpPingStatus
+    BatchTcpPingItem:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchTcpPingItem
+    BatchTcpPingSample:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchTcpPingSample
     FindPingSample:
       $ref: ../../v1/openapi.yaml#/components/schemas/FindPingSample
     CidrGateway:
