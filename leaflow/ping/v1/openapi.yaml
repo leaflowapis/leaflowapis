@@ -435,6 +435,16 @@ components:
         - DELETE
         - PATCH
         - OPTIONS
+    HttpPacing:
+      type: string
+      description: |-
+        Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).
+        Defaults to `fast` when omitted:
+        - `fast`: fan out to all selected nodes concurrently.
+        - `slow`: stagger node fan-out in small batches across regions/carriers to avoid triggering target WAF or rate limits.
+      enum:
+        - fast
+        - slow
     AddressFamily:
       type: string
       enum:
@@ -1250,6 +1260,8 @@ components:
           $ref: "#/components/schemas/HttpVersion"
         http_method:
           $ref: "#/components/schemas/HttpMethod"
+        http_pacing:
+          $ref: "#/components/schemas/HttpPacing"
         referer:
           type: string
           maxLength: 2048
