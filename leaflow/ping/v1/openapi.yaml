@@ -365,6 +365,8 @@ components:
         - tcp
         - dns
         - http
+        - batch_ping
+        - find_ping
     MonitorProbeType:
       type: string
       description: Finite probe types eligible for scheduled continuous monitoring.
@@ -445,6 +447,14 @@ components:
       enum:
         - fast
         - slow
+    CidrGateway:
+      type: string
+      description: |-
+        Which usable IPv4 host inside an expanded CIDR block is treated as the gateway when
+        `cidr_filter` is enabled (`probe_type == "batch_ping"` only). Defaults to `first`.
+      enum:
+        - first
+        - last
     AddressFamily:
       type: string
       enum:
@@ -1288,6 +1298,11 @@ components:
           maxItems: 16
           items:
             $ref: "#/components/schemas/HttpHeader"
+        cidr_filter:
+          description: Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`).
+          type: boolean
+        cidr_gateway:
+          $ref: "#/components/schemas/CidrGateway"
     NodeSelector:
       type: object
       additionalProperties: false
@@ -1371,7 +1386,7 @@ components:
         target:
           type: string
           minLength: 1
-          maxLength: 2048
+          maxLength: 32768
         options:
           $ref: "#/components/schemas/ProbeOptions"
         selector:
@@ -1428,6 +1443,9 @@ components:
           type: array
           items:
             type: string
+        batch_meta:
+          description: Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.
+          $ref: "#/components/schemas/BatchMeta"
     RealtimeGrant:
       type: object
       required:
@@ -1518,6 +1536,9 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/IpMetadata"
+        batch_meta:
+          description: Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.
+          $ref: "#/components/schemas/BatchMeta"
     HeartbeatDispatchRequest:
       type: object
       required:
@@ -2065,6 +2086,189 @@ components:
           anyOf:
             - $ref: "#/components/schemas/HttpTlsInfo"
             - type: "null"
+    BatchSkippedTarget:
+      type: object
+      description: An input entry excluded while expanding a `batch_ping` or `find_ping` request.
+      required:
+        - input
+        - reason
+      additionalProperties: false
+      properties:
+        input:
+          type: string
+        reason:
+          type: string
+    BatchMeta:
+      type: object
+      description: Server-expanded target metadata for `batch_ping` and `find_ping` dispatches.
+      required:
+        - targets
+        - total_targets
+        - skipped
+      additionalProperties: false
+      properties:
+        targets:
+          description: Ordered expanded targets for `batch_ping`; empty for `find_ping`.
+          type: array
+          items:
+            type: string
+        total_targets:
+          type: integer
+          format: int32
+          minimum: 0
+        cidr_list:
+          description: Covered `/24` CIDR buckets for `find_ping`.
+          type: array
+          items:
+            type: string
+        range_start:
+          description: Inclusive start IPv4 address for `find_ping`.
+          type:
+            - string
+            - "null"
+        range_end:
+          description: Inclusive end IPv4 address for `find_ping`.
+          type:
+            - string
+            - "null"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchSkippedTarget"
+    BatchPingItem:
+      type: object
+      required:
+        - index
+        - target
+        - resolved_ip
+        - address_family
+        - sent_count
+        - received_count
+        - lost_count
+        - packet_loss_rate
+        - min_ms
+        - avg_ms
+        - max_ms
+        - ttl
+        - error_code
+        - error_message
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          format: int32
+          minimum: 0
+        target:
+          type: string
+        resolved_ip:
+          type:
+            - string
+            - "null"
+        address_family:
+          anyOf:
+            - $ref: "#/components/schemas/AddressFamily"
+            - type: "null"
+        sent_count:
+          type: integer
+          format: int32
+          minimum: 0
+        received_count:
+          type: integer
+          format: int32
+          minimum: 0
+        lost_count:
+          type: integer
+          format: int32
+          minimum: 0
+        packet_loss_rate:
+          type: number
+          format: double
+        min_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        avg_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        max_ms:
+          type:
+            - number
+            - "null"
+          format: double
+        ttl:
+          type:
+            - integer
+            - "null"
+          format: int32
+        error_code:
+          type:
+            - string
+            - "null"
+        error_message:
+          type:
+            - string
+            - "null"
+    BatchPingSample:
+      type: object
+      required:
+        - total_count
+        - completed_count
+        - alive_count
+        - delta
+        - items
+      additionalProperties: false
+      properties:
+        total_count:
+          type: integer
+          format: int32
+          minimum: 0
+        completed_count:
+          type: integer
+          format: int32
+          minimum: 0
+        alive_count:
+          type: integer
+          format: int32
+          minimum: 0
+        delta:
+          description: True for incremental real-time stream updates; false for cumulative snapshots.
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchPingItem"
+    FindPingSample:
+      type: object
+      required:
+        - total_count
+        - scanned_count
+        - alive_count
+        - delta
+        - alive_ips
+      additionalProperties: false
+      properties:
+        total_count:
+          type: integer
+          format: int32
+          minimum: 0
+        scanned_count:
+          type: integer
+          format: int32
+          minimum: 0
+        alive_count:
+          type: integer
+          format: int32
+          minimum: 0
+        delta:
+          description: True for incremental real-time stream updates; false for cumulative snapshots.
+          type: boolean
+        alive_ips:
+          type: array
+          items:
+            type: string
     NodeSample:
       type: object
       required:
@@ -2126,6 +2330,14 @@ components:
           anyOf:
             - $ref: "#/components/schemas/HttpSample"
             - type: "null"
+        batch_ping:
+          anyOf:
+            - $ref: "#/components/schemas/BatchPingSample"
+            - type: "null"
+        find_ping:
+          anyOf:
+            - $ref: "#/components/schemas/FindPingSample"
+            - type: "null"
     DispatchSamplesResponse:
       type: object
       required:
@@ -2150,6 +2362,9 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/IpMetadata"
+        batch_meta:
+          description: Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.
+          $ref: "#/components/schemas/BatchMeta"
     ProbeRunMetricsSummary:
       type: object
       required:

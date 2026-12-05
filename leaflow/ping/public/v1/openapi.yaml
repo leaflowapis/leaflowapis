@@ -171,6 +171,18 @@ components:
       $ref: ../../v1/openapi.yaml#/components/schemas/NodeSample
     DispatchSamplesResponse:
       $ref: ../../v1/openapi.yaml#/components/schemas/DispatchSamplesResponse
+    BatchSkippedTarget:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchSkippedTarget
+    BatchMeta:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchMeta
+    BatchPingItem:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchPingItem
+    BatchPingSample:
+      $ref: ../../v1/openapi.yaml#/components/schemas/BatchPingSample
+    FindPingSample:
+      $ref: ../../v1/openapi.yaml#/components/schemas/FindPingSample
+    CidrGateway:
+      $ref: ../../v1/openapi.yaml#/components/schemas/CidrGateway
     RegistrationState:
       $ref: ../../v1/openapi.yaml#/components/schemas/RegistrationState
     EnrollmentState:
@@ -526,7 +538,7 @@ components:
         target:
           type: string
           minLength: 1
-          maxLength: 2048
+          maxLength: 16384
         options:
           $ref: "#/components/schemas/ProbeOptions"
         selector:
@@ -557,6 +569,9 @@ components:
           type: array
           items:
             type: string
+        batch_meta:
+          description: Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.
+          $ref: "#/components/schemas/BatchMeta"
     PublicDispatchResource:
       type: object
       required:
@@ -620,6 +635,9 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/IpMetadata"
+        batch_meta:
+          description: Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.
+          $ref: "#/components/schemas/BatchMeta"
     TaintEffect:
       type: string
       description: Scheduling effect applied by a node taint.
