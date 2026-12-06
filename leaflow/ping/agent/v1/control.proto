@@ -55,8 +55,7 @@ option go_package = "github.com/leaflowapis/leaflow-go/ping/agent/v1;agentv1";
 // address family (HTTP 204 on success, HTTP 409 on replay), and derives
 // egress_ipv4 / egress_ipv6 strictly from the verified TCP source address.
 //
-// Automatic network identity. A node's geographic location, ASN, ISP, and
-// network carriers are never self-declared by the agent or edited by users;
+// Automatic network identity. A node's geographic location and ASN are never self-declared by the agent or edited by users;
 // they are derived server-side from the node's verified egress IP addresses.
 //
 // Lease renewal. RenewDispatch is best-effort / fire-and-forget: if a dispatch
@@ -145,13 +144,6 @@ enum NodeScope {
   NODE_SCOPE_PROJECT = 3;
 }
 
-enum NetworkType {
-  NETWORK_TYPE_UNSPECIFIED = 0;
-  NETWORK_TYPE_EYEBALL = 1;
-  NETWORK_TYPE_DATACENTER = 2;
-  NETWORK_TYPE_EDUCATION = 3;
-}
-
 enum IcmpMode {
   ICMP_MODE_UNSPECIFIED = 0;
   ICMP_MODE_RAW = 1;
@@ -167,9 +159,8 @@ message DetectedNetworkIdentity {
   string region_code = 2;
   string city = 3;
   uint32 asn = 4;
-  string isp_name = 5;
-  repeated string carrier_codes = 6;
-  NetworkType network_type = 7;
+  reserved 5, 6, 7;
+  reserved "isp_name", "carrier_codes", "network_type";
   string egress_ipv4 = 8;
   string egress_ipv6 = 9;
 }
