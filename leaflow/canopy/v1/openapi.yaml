@@ -204,6 +204,10 @@ components:
       $ref: ./models.yaml#/components/schemas/ModelBilling
     ModelMeter:
       $ref: ./models.yaml#/components/schemas/ModelMeter
+    TimeWindow:
+      $ref: ./models.yaml#/components/schemas/TimeWindow
+    ModelPricingTier:
+      $ref: ./models.yaml#/components/schemas/ModelPricingTier
     ModelListResponseBody:
       $ref: ./models.yaml#/components/schemas/ModelListResponseBody
     EnablementResource:
