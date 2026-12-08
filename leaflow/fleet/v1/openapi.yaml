@@ -6498,8 +6498,6 @@ components:
           format: byte
           maxLength: 262144
       additionalProperties: false
-    CheckoutOptions:
-      $ref: ../../billing/type/v1/checkout.yaml#/components/schemas/CheckoutOptions
     PlanQuotas:
       description: Capability switches and quota limits enforced for a Fleet plan. Null limits mean unlimited.
       type: object
@@ -6818,8 +6816,6 @@ components:
           format: int32
           minimum: 1
           default: 1
-        checkout:
-          $ref: "#/components/schemas/CheckoutOptions"
       additionalProperties: false
     ChangeSubscriptionRequest:
       type: object
@@ -6842,8 +6838,6 @@ components:
           minimum: 1
         effective:
           $ref: "#/components/schemas/PlanChangeEffective"
-        checkout:
-          $ref: "#/components/schemas/CheckoutOptions"
       additionalProperties: false
     SubscriptionCheckoutResponse:
       type: object
