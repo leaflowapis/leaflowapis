@@ -122,6 +122,8 @@ paths:
     $ref: ./usage-charges.yaml#/paths/~1api~1v1~1usage-charges
   /api/v1/usage-charges:breakdown:
     $ref: ./usage-charges.yaml#/paths/~1api~1v1~1usage-charges:breakdown
+  /api/v1/usage-charges:batchBreakdown:
+    $ref: ./usage-charges.yaml#/paths/~1api~1v1~1usage-charges:batchBreakdown
   /api/v1/subscriptions:
     $ref: ./subscriptions.yaml#/paths/~1api~1v1~1subscriptions
   /api/v1/subscriptions/{subscriptionId}:
@@ -383,6 +385,12 @@ components:
       $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownItem
     UsageChargeBreakdown:
       $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdown
+    BatchUsageChargeBreakdownRequest:
+      $ref: ./usage-charges.yaml#/components/schemas/BatchUsageChargeBreakdownRequest
+    BatchUsageChargeBreakdownEntry:
+      $ref: ./usage-charges.yaml#/components/schemas/BatchUsageChargeBreakdownEntry
+    BatchUsageChargeBreakdownResponse:
+      $ref: ./usage-charges.yaml#/components/schemas/BatchUsageChargeBreakdownResponse
     SubscriptionList:
       $ref: ./subscriptions.yaml#/components/schemas/SubscriptionList
     Subscription:
