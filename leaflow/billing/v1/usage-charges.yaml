@@ -2,7 +2,9 @@ paths:
   /api/v1/usage-charges:
     get:
       summary: List usage charges
-      description: Priced usage charges in the requested scope; members with the project permission `billing:finance.manage` list a project's charges with `project_ids`. Usage that had no price when it occurred is never charged later.
+      description: Priced usage charges in the requested scope; members with the project permission
+        `billing:finance.manage` list a project's charges with `project_ids`. Usage that had no price when it occurred
+        is never charged later.
       operationId: list-usage-charges
       tags:
         - usage-charges
@@ -49,7 +51,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UsageChargeList"
         default:
-          $ref: ./openapi.yaml#/components/responses/Error
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/usage-charges:breakdown:
     query:
       summary: Break down usage charges
@@ -66,7 +68,7 @@ paths:
 
         Refused with:
 
-        - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`meta.field`), the subscription item is
+        - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`metadata.field`), the subscription item is
           not metered, `occurred_at` is outside the item's active service period or project assignment, a duration
           exceeds 31 days or crosses a rate-rule or discount boundary, or `duration_seconds` is given for a
           non-duration meter;
@@ -88,7 +90,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UsageChargeBreakdown"
         default:
-          $ref: ./openapi.yaml#/components/responses/Error
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/usage-charges:batchBreakdown:
     query:
       summary: Batch break down usage charges
@@ -117,7 +119,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/BatchUsageChargeBreakdownResponse"
         default:
-          $ref: ./openapi.yaml#/components/responses/Error
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
 components:
   schemas:
     UsageCharge:
@@ -138,7 +140,9 @@ components:
           type: string
           format: uuid
         project:
-          description: The project and its current name. Absent when the project cannot be read; `project_id` still identifies it.
+          description:
+            The project and its current name. Absent when the project cannot be read; `project_id` still
+            identifies it.
           oneOf:
             - $ref: ../../type/v1/identity.yaml#/components/schemas/NamedIdentity
             - type: "null"
@@ -175,7 +179,9 @@ components:
         unit_amount:
           $ref: ../../type/v1/money.yaml#/components/schemas/Money
         unit_quantity:
-          description: "The quantity `unit_amount` prices, such as 1000000 tokens or 3600 seconds: `amount` is `quantity` × `unit_amount` ÷ `unit_quantity`."
+          description:
+            "The quantity `unit_amount` prices, such as 1000000 tokens or 3600 seconds: `amount` is `quantity`
+            × `unit_amount` ÷ `unit_quantity`."
           type: string
         amount:
           $ref: ../../type/v1/money.yaml#/components/schemas/Money
@@ -233,7 +239,9 @@ components:
         - invoiced
         - unpriced
     UsageChargeBreakdownRequest:
-      description: One metered subscription item, the instant the usage occurred, and the measured quantities to break down.
+      description:
+        One metered subscription item, the instant the usage occurred, and the measured quantities to break
+        down.
       type: object
       properties:
         subscription_item_id:
@@ -255,7 +263,9 @@ components:
         - items
       additionalProperties: false
     UsageChargeBreakdownInput:
-      description: One measured usage entry on the subscription item. Give either `meter_id` or `meter_lookup_key`, never both.
+      description:
+        One measured usage entry on the subscription item. Give either `meter_id` or `meter_lookup_key`,
+        never both.
       type: object
       properties:
         meter_id:
@@ -272,7 +282,9 @@ components:
             type: string
             maxLength: 128
         resource_id:
-          description: Optional resource identifier for resource-scoped metered usage. Omit or leave empty when unscoped.
+          description:
+            Optional resource identifier for resource-scoped metered usage. Omit or leave empty when
+            unscoped.
           type: string
           maxLength: 255
         quantity:
@@ -280,7 +292,9 @@ components:
           type: string
           pattern: ^[0-9]{1,28}([.][0-9]{1,10})?$
         duration_seconds:
-          description: For a duration meter, how long the quantity was held (at most 31 days); the measured quantity is `quantity` times this duration.
+          description:
+            For a duration meter, how long the quantity was held (at most 31 days); the measured quantity is
+            `quantity` times this duration.
           type: integer
           format: int64
           minimum: 1
@@ -289,7 +303,9 @@ components:
         - quantity
       additionalProperties: false
     UsageChargeBreakdownAmounts:
-      description: Monetary waterfall for the usage slice. Fields are null when unpriced or while allowance coverage is pending settlement.
+      description:
+        Monetary waterfall for the usage slice. Fields are null when unpriced or while allowance coverage is
+        pending settlement.
       type: object
       properties:
         list_amount:
@@ -365,7 +381,9 @@ components:
         billing_scheme:
           $ref: ./prices.yaml#/components/schemas/BillingScheme
         unit_amount:
-          description: Single unit price when one `per_unit` rate applies across the slice; null for tiered pricing or when multiple rates apply.
+          description:
+            Single unit price when one `per_unit` rate applies across the slice; null for tiered pricing or
+            when multiple rates apply.
           oneOf:
             - $ref: ../../type/v1/money.yaml#/components/schemas/Money
             - type: "null"
@@ -375,7 +393,9 @@ components:
             - string
             - "null"
         prorated:
-          description: True when pricing was derived proportionally from tiered windows, standalone tiered evaluation, or multiple rates.
+          description:
+            True when pricing was derived proportionally from tiered windows, standalone tiered evaluation,
+            or multiple rates.
           type: boolean
       required:
         - price_id
@@ -402,7 +422,9 @@ components:
             - string
             - "null"
         prorated:
-          description: True when allowance coverage was allocated proportionally across a partially covered settlement window.
+          description:
+            True when allowance coverage was allocated proportionally across a partially covered settlement
+            window.
           type: boolean
       required:
         - gross
@@ -584,7 +606,9 @@ components:
         status:
           $ref: "#/components/schemas/UsageChargeBreakdownStatus"
         prorated:
-          description: True when any item's pricing, allowance coverage, or payment source attribution was allocated proportionally.
+          description:
+            True when any item's pricing, allowance coverage, or payment source attribution was allocated
+            proportionally.
           type: boolean
         amounts:
           $ref: "#/components/schemas/UsageChargeBreakdownAmounts"
@@ -633,7 +657,7 @@ components:
         breakdown:
           $ref: "#/components/schemas/UsageChargeBreakdown"
         error:
-          $ref: ./openapi.yaml#/components/schemas/Error
+          $ref: ../../type/v1/error.yaml#/components/schemas/Error
       required:
         - index
       additionalProperties: false
