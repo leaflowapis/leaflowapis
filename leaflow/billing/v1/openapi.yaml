@@ -120,6 +120,8 @@ paths:
     $ref: ./refunds.yaml#/paths/~1api~1v1~1refunds
   /api/v1/usage-charges:
     $ref: ./usage-charges.yaml#/paths/~1api~1v1~1usage-charges
+  /api/v1/usage-charges:breakdown:
+    $ref: ./usage-charges.yaml#/paths/~1api~1v1~1usage-charges:breakdown
   /api/v1/subscriptions:
     $ref: ./subscriptions.yaml#/paths/~1api~1v1~1subscriptions
   /api/v1/subscriptions/{subscriptionId}:
@@ -353,6 +355,34 @@ components:
       $ref: ./usage-charges.yaml#/components/schemas/UsageCharge
     UsageChargeList:
       $ref: ./usage-charges.yaml#/components/schemas/UsageChargeList
+    UsageChargeBreakdownStatus:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownStatus
+    UsageChargeBreakdownRequest:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownRequest
+    UsageChargeBreakdownInput:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownInput
+    UsageChargeBreakdownAmounts:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownAmounts
+    UsageChargeBreakdownFunding:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownFunding
+    UsageChargeBreakdownPricing:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownPricing
+    UsageChargeBreakdownQuantity:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownQuantity
+    UsageChargeBreakdownDiscount:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownDiscount
+    UsageChargeBreakdownCharge:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownCharge
+    UsageChargeBreakdownStatement:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownStatement
+    UsageChargeBreakdownInvoiceItem:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownInvoiceItem
+    UsageChargeBreakdownInvoice:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownInvoice
+    UsageChargeBreakdownItem:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdownItem
+    UsageChargeBreakdown:
+      $ref: ./usage-charges.yaml#/components/schemas/UsageChargeBreakdown
     SubscriptionList:
       $ref: ./subscriptions.yaml#/components/schemas/SubscriptionList
     Subscription:

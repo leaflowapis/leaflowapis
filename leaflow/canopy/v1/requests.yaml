@@ -221,6 +221,11 @@ components:
             - type: "null"
         media_details:
           $ref: "#/components/schemas/MediaUsageDetails"
+        billing:
+          description: Billing metering coordinates reported for this request so clients can query Billing for its cost breakdown. Null when the request is not billed (such as keyless free traffic, requests in flight, or when billing is disabled).
+          anyOf:
+            - $ref: "#/components/schemas/RequestBilling"
+            - type: "null"
       required:
         - id
         - model_id
@@ -359,4 +364,84 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
+      additionalProperties: false
+    RequestBilling:
+      type: object
+      description: Billing metering coordinates for a billed request. Carries no monetary amounts; pass `subscription_item_id`, `occurred_at`, and `items` to Billing's usage charge breakdown endpoint.
+      properties:
+        product_id:
+          type: string
+        subscription_id:
+          type: string
+          format: uuid
+        subscription_item_id:
+          type: string
+          format: uuid
+        occurred_at:
+          description: UTC timestamp reported to Billing for this request.
+          type: string
+          format: date-time
+        metered_at:
+          description: When Billing accepted the reported usage. Null while pending or rejected.
+          type:
+            - string
+            - "null"
+          format: date-time
+        rejection:
+          description: Final Billing rejection reason when the usage was rejected; null otherwise.
+          type:
+            - string
+            - "null"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestBillingItem"
+      required:
+        - product_id
+        - subscription_id
+        - subscription_item_id
+        - occurred_at
+        - metered_at
+        - rejection
+        - items
+      additionalProperties: false
+    RequestBillingItem:
+      type: object
+      description: One metered usage entry emitted to Billing for this request.
+      properties:
+        kind:
+          description: Billable usage kind within Canopy, matching the meter definitions on models.
+          type: string
+          enum:
+            - input
+            - output
+            - cache_read
+            - cache_write
+            - reasoning
+            - audio_input
+            - audio_output
+            - audio_cache_read
+            - images
+            - input_images
+            - audio_characters
+            - audio_seconds
+            - video_seconds
+            - rerank_units
+        meter_lookup_key:
+          type: string
+        unit:
+          type: string
+        dimensions:
+          type: object
+          additionalProperties:
+            type: string
+        quantity:
+          description: Positive decimal string reported to Billing.
+          type: string
+      required:
+        - kind
+        - meter_lookup_key
+        - unit
+        - dimensions
+        - quantity
       additionalProperties: false

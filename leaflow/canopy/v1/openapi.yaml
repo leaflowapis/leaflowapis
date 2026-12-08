@@ -224,6 +224,10 @@ components:
       $ref: ./requests.yaml#/components/schemas/MediaUsageDetails
     RequestResource:
       $ref: ./requests.yaml#/components/schemas/RequestResource
+    RequestBilling:
+      $ref: ./requests.yaml#/components/schemas/RequestBilling
+    RequestBillingItem:
+      $ref: ./requests.yaml#/components/schemas/RequestBillingItem
     RequestTaskResource:
       $ref: ./requests.yaml#/components/schemas/RequestTaskResource
     RequestList:
