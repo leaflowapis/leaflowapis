@@ -163,10 +163,12 @@ components:
         window_start:
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
         window_end:
           description: Exclusive.
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
         gross_quantity:
           description: Quantity used before allowances.
           type: string
@@ -248,9 +250,10 @@ components:
           type: string
           format: uuid
         occurred_at:
-          description: UTC timestamp at which the usage occurred.
+          description: UTC timestamp at which the usage occurred. Preserves subsecond precision.
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
         items:
           type: array
           minItems: 1
@@ -465,10 +468,12 @@ components:
         window_start:
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
         window_end:
           description: Exclusive.
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
       required:
         - id
         - window_start
@@ -601,6 +606,7 @@ components:
         occurred_at:
           type: string
           format: date-time
+          x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00"
         currency:
           type: string
         status:
