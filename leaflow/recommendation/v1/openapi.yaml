@@ -22,7 +22,7 @@ info:
     Failures use the shared error envelope. Machine-readable `reason` values include:
     - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
     - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
-    - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+    - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
     - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
     - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
     - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -75,14 +75,20 @@ paths:
       tags:
         - Enablement
       summary: Enable Recommendation
-      description: Enables Recommendation for the current project. Returns 409 `ENABLEMENT_ALREADY_EXISTS` if already active, or 403 `ENABLEMENT_SUSPENDED` if suspended.
+      description: |-
+        Initiates Recommendation enablement for the authenticated project through Billing with no upfront charge.
+        Returns the enablement as `pending` together with an open Checkout Session to complete in Billing; the
+        enablement becomes `active` once checkout completes and Billing accepts the order.
+
+        Refused with 409 `ENABLEMENT_ALREADY_EXISTS` while pending or active, or 403 `ENABLEMENT_SUSPENDED` while
+        suspended. Billing refusals (such as `BILLING_PRICE_UNAVAILABLE`) are returned with Billing's error code.
       responses:
-        "200":
-          description: OK
+        "202":
+          description: The enablement and its Billing Checkout Session were created; the enablement is not active yet.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Enablement"
+                $ref: "#/components/schemas/CreateEnablementResponse"
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
     delete:
@@ -91,14 +97,17 @@ paths:
       tags:
         - Enablement
       summary: Disable Recommendation
-      description: Disables Recommendation for the current project. Existing datasets are preserved; API calls are refused until re-enabled. Returns 409 `ENABLEMENT_NOT_ENABLED` if inactive, or 403 `ENABLEMENT_SUSPENDED` if suspended.
+      description: |-
+        Immediately disables Recommendation for the authenticated project and cancels its Billing subscription.
+        Existing datasets are preserved; API calls are refused until re-enabled. Returns 409 `ENABLEMENT_NOT_ENABLED`
+        if not active, or 403 `ENABLEMENT_SUSPENDED` if suspended.
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Enablement"
+                $ref: "#/components/schemas/DeleteEnablementResponse"
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/dashboard:
@@ -397,11 +406,12 @@ paths:
         - Feeds
       summary: Record an interaction event
       description: |-
-        Records a single viewer interaction (`impression`, `like`, `unlike`, `skip`, or `hide`).
+        Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `share`, `skip`, or `hide`).
         `id` must be unique within the dataset; replaying an identical payload is idempotent while reusing `id`
         with a different payload fails with `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a
-        strictly increasing `revision` per viewer and item. Include `attribution_token` from `recommend` for
-        feed attribution; omit it for organic interactions outside a feed.
+        strictly increasing `revision` per viewer and item. Optional `dwell_ms` is accepted on `impression`
+        and `click` events. Include `attribution_token` from `recommend` for feed attribution; omit it for
+        organic interactions outside a feed.
       requestBody:
         required: true
         content:
@@ -607,8 +617,10 @@ components:
       type: string
       enum:
         - inactive
+        - pending
         - active
         - suspended
+        - failed
     Enablement:
       type: object
       additionalProperties: false
@@ -619,6 +631,47 @@ components:
       properties:
         status:
           $ref: "#/components/schemas/EnablementStatus"
+        plan_id:
+          description:
+            The Billing plan Recommendation is sold under; null when Billing is unavailable. Price enabling it with
+            Billing's `query-quotes`, passing this plan with the `recurring` price type, `metered` usage type, and a
+            quantity of 1.
+          type:
+            - string
+            - "null"
+          format: uuid
+        failure_reason:
+          description:
+            Why the enablement failed; null unless `status` is `failed`. `checkout_expired` means checkout was not
+            completed before its session expired; `order_declined` means Billing did not accept the order;
+            `order_canceled` means the order was withdrawn; `order_expired` means the order expired before completion.
+          type:
+            - string
+            - "null"
+          enum:
+            - checkout_expired
+            - order_declined
+            - order_canceled
+            - order_expired
+            -
+        checkout_session_id:
+          description: The Billing Checkout Session of the latest enablement attempt; null before any enablement.
+          type:
+            - string
+            - "null"
+          format: uuid
+        order_id:
+          description: The Billing order created when checkout completed; null until checkout completes.
+          type:
+            - string
+            - "null"
+          format: uuid
+        subscription_id:
+          description: The Billing subscription backing this enablement; null until checkout completes.
+          type:
+            - string
+            - "null"
+          format: uuid
         activated_at:
           type:
             - string
@@ -629,6 +682,43 @@ components:
             - string
             - "null"
           format: date-time
+    CreateEnablementResponse:
+      description: The pending enablement and its Billing Checkout Session.
+      type: object
+      additionalProperties: false
+      required:
+        - enablement
+        - checkout_session_id
+        - order_id
+      properties:
+        enablement:
+          $ref: "#/components/schemas/Enablement"
+        checkout_session_id:
+          description: The open Billing Checkout Session to complete in Billing.
+          type: string
+          format: uuid
+        order_id:
+          description: The Billing order created when checkout completes; null until then.
+          type:
+            - string
+            - "null"
+          format: uuid
+    DeleteEnablementResponse:
+      description: The disabled enablement and its Billing cancellation ID.
+      type: object
+      additionalProperties: false
+      required:
+        - enablement
+        - cancellation_id
+      properties:
+        enablement:
+          $ref: "#/components/schemas/Enablement"
+        cancellation_id:
+          description: The Billing cancellation ID started for the subscription, or null if none was created.
+          type:
+            - string
+            - "null"
+          format: uuid
     ServingPolicy:
       type: object
       additionalProperties: false
@@ -802,8 +892,8 @@ components:
             maxLength: 64
         text:
           type: string
-          maxLength: 2000
-          description: Optional short text summary used to improve content matching; never stored or returned on reads.
+          maxLength: 4000
+          description: Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.
         published_at:
           type: string
           format: date-time
@@ -852,8 +942,8 @@ components:
             maxLength: 64
         text:
           type: string
-          maxLength: 2000
-          description: Optional short text summary used to improve content matching; never stored or returned on reads.
+          maxLength: 4000
+          description: Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.
         published_at:
           type: string
           format: date-time
@@ -976,8 +1066,11 @@ components:
       type: string
       enum:
         - impression
+        - click
         - like
         - unlike
+        - bookmark
+        - share
         - skip
         - hide
     FeedbackRequest:
@@ -1014,6 +1107,12 @@ components:
           format: int64
           minimum: 1
           description: Required and strictly increasing for `like` and `unlike`; omit for other event types.
+        dwell_ms:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 86400000
+          description: Optional viewer dwell duration in milliseconds; accepted for `impression` and `click`, omit for other event types.
     BatchRecordFeedbackRequest:
       type: object
       additionalProperties: false
