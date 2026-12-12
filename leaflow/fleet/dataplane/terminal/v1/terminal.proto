@@ -191,6 +191,7 @@ message TerminalExit {
     // in the form "name@domain" ("exit-signal").
     string signal_name = 2;
   }
+
   // The signal dumped core.
   bool core_dumped = 3;
 }

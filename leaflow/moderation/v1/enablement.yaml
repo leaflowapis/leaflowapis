@@ -1,0 +1,81 @@
+paths:
+  /api/v1/enablement:
+    get:
+      operationId: get-enablement
+      tags:
+        - Enablement
+      summary: Get project Content Moderation enablement status
+      description: |-
+        Returns the current activation state of Content Moderation for the authenticated project.
+        Read-only operation available to any member of the project.
+      responses:
+        "200":
+          description: Current project enablement state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnablementResource"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    post:
+      operationId: create-enablement
+      tags:
+        - Enablement
+      summary: Enable Content Moderation for the project
+      description: |-
+        Requires `moderation:enablement.create`. Activates Content Moderation for the authenticated project
+        so synchronous assessments and asynchronous jobs can be submitted.
+        Returns `409` (`ENABLEMENT_ALREADY_EXISTS`) when already active or suspended.
+      responses:
+        "200":
+          description: Current project enablement state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnablementResource"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    delete:
+      operationId: delete-enablement
+      tags:
+        - Enablement
+      summary: Disable Content Moderation for the project
+      description: |-
+        Requires `moderation:enablement.create`. Immediately disables an active Content Moderation enablement
+        for the authenticated project. New synchronous assessments and asynchronous job submissions return
+        `403` (`ENABLEMENT_REQUIRED`), and queued asynchronous jobs fail with `AUTHORIZATION_REVOKED`, while
+        existing history, analytics, policy, feedback, and job cancellation endpoints remain accessible.
+        Returns `403` (`ENABLEMENT_SUSPENDED`) when suspended by platform operations and `409`
+        (`ENABLEMENT_NOT_ENABLED`) when not currently active.
+      responses:
+        "200":
+          description: Current project enablement state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnablementResource"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+
+components:
+  schemas:
+    EnablementStatus:
+      type: string
+      enum:
+        - inactive
+        - active
+        - suspended
+    EnablementResource:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/EnablementStatus"
+        activated_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
