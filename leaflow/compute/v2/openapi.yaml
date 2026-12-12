@@ -490,6 +490,8 @@ components:
       $ref: ./network-interfaces.yaml#/components/schemas/CreateNetworkInterfaceAddressRequestBody
     NetworkInterfaceAddress:
       $ref: ./network-interfaces.yaml#/components/schemas/NetworkInterfaceAddress
+    ResourceLease:
+      $ref: ./leases.yaml#/components/schemas/ResourceLease
     NetworkInterfaceAttachment:
       $ref: ./network-interfaces.yaml#/components/schemas/NetworkInterfaceAttachment
     NetworkInterfaceAttachmentList:
