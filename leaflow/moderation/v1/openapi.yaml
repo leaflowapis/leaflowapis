@@ -3,7 +3,7 @@ info:
   title: Leaflow Content Moderation API
   version: 1.0.0
   description: |-
-    Multimodal content moderation API for synchronous assessments, post-publication asynchronous jobs,
+    Text and image content moderation API for synchronous assessments, post-publication asynchronous jobs,
     project review policies, human feedback, usage analytics, and check quality metrics.
 
     ## Authentication
@@ -128,7 +128,7 @@ components:
       name: If-Match
       in: header
       required: false
-      description: Required strong policy ETag (such as `"policy-1"`). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_CONFLICT when stale.
+      description: Required strong policy ETag (such as `"policy-1"`). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
       schema:
         type: string
         minLength: 1
@@ -296,8 +296,6 @@ components:
       enum:
         - text
         - image
-        - audio
-        - video
     AssessmentSource:
       type: string
       enum:
@@ -429,60 +427,15 @@ components:
           type: string
           minLength: 4
           maxLength: 11184812
-    AudioPart:
-      type: object
-      additionalProperties: false
-      required:
-        - type
-        - media_type
-        - data
-      properties:
-        type:
-          type: string
-          enum:
-            - audio
-        media_type:
-          type: string
-          enum:
-            - audio/wav
-            - audio/mpeg
-        data:
-          type: string
-          minLength: 4
-          maxLength: 11184812
-    VideoPart:
-      type: object
-      additionalProperties: false
-      required:
-        - type
-        - media_type
-        - data
-      properties:
-        type:
-          type: string
-          enum:
-            - video
-        media_type:
-          type: string
-          enum:
-            - video/mp4
-        data:
-          type: string
-          minLength: 4
-          maxLength: 11184812
     Part:
       oneOf:
         - $ref: "#/components/schemas/TextPart"
         - $ref: "#/components/schemas/ImagePart"
-        - $ref: "#/components/schemas/AudioPart"
-        - $ref: "#/components/schemas/VideoPart"
       discriminator:
         propertyName: type
         mapping:
           text: "#/components/schemas/TextPart"
           image: "#/components/schemas/ImagePart"
-          audio: "#/components/schemas/AudioPart"
-          video: "#/components/schemas/VideoPart"
     Parts:
       type: array
       minItems: 1
@@ -553,14 +506,8 @@ components:
       additionalProperties: false
       required:
         - images
-        - audio_ms
-        - video_ms
       properties:
         images:
-          $ref: "#/components/schemas/Count"
-        audio_ms:
-          $ref: "#/components/schemas/Count"
-        video_ms:
           $ref: "#/components/schemas/Count"
 
     Feedback:

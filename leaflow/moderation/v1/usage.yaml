@@ -89,8 +89,6 @@ components:
         - no_match
         - uncertain
         - images
-        - audio_ms
-        - video_ms
         - p95_ms
       properties:
         calls:
@@ -111,10 +109,6 @@ components:
           $ref: ./openapi.yaml#/components/schemas/Count
         images:
           $ref: ./openapi.yaml#/components/schemas/Count
-        audio_ms:
-          $ref: ./openapi.yaml#/components/schemas/Count
-        video_ms:
-          $ref: ./openapi.yaml#/components/schemas/Count
         p95_ms:
           type:
             - integer
@@ -133,8 +127,6 @@ components:
         - no_match
         - uncertain
         - images
-        - audio_ms
-        - video_ms
       properties:
         completed:
           $ref: ./openapi.yaml#/components/schemas/Count
@@ -149,10 +141,6 @@ components:
         uncertain:
           $ref: ./openapi.yaml#/components/schemas/Count
         images:
-          $ref: ./openapi.yaml#/components/schemas/Count
-        audio_ms:
-          $ref: ./openapi.yaml#/components/schemas/Count
-        video_ms:
           $ref: ./openapi.yaml#/components/schemas/Count
 
     UsageSummary:
