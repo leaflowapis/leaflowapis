@@ -1492,6 +1492,11 @@ components:
           maxLength: 200
         type:
           $ref: "#/components/schemas/FeedbackType"
+        session_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Optional viewer session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.
         attribution_token:
           type: string
           minLength: 1
