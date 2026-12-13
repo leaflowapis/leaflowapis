@@ -1200,6 +1200,24 @@ components:
         author_diversity:
           type: boolean
           description: Dampen repeated items from the same author within a single page.
+    DatasetDomain:
+      type: string
+      enum:
+        - general
+        - forum
+        - media
+        - commerce
+        - news
+        - social
+      description: Optional content vertical hint that tailors default ranking behavior for the dataset. Defaults to `general`.
+    DataImprovementMode:
+      type: string
+      enum:
+        - project_private
+        - platform_opt_in
+      description: |-
+        Controls whether de-identified numerical signals from this dataset may contribute to improving Leaflow's
+        shared recommendation quality. Defaults to `project_private`, keeping all signals strictly isolated to the project.
     CreateDatasetRequest:
       type: object
       additionalProperties: false
@@ -1210,6 +1228,10 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        domain:
+          $ref: "#/components/schemas/DatasetDomain"
+        data_improvement_mode:
+          $ref: "#/components/schemas/DataImprovementMode"
         policy:
           $ref: "#/components/schemas/ServingPolicy"
     UpdateDatasetRequest:
@@ -1227,6 +1249,10 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        domain:
+          $ref: "#/components/schemas/DatasetDomain"
+        data_improvement_mode:
+          $ref: "#/components/schemas/DataImprovementMode"
         policy:
           $ref: "#/components/schemas/ServingPolicy"
     Dataset:
@@ -1249,6 +1275,10 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        domain:
+          $ref: "#/components/schemas/DatasetDomain"
+        data_improvement_mode:
+          $ref: "#/components/schemas/DataImprovementMode"
         policy:
           $ref: "#/components/schemas/ServingPolicy"
         revision:
@@ -2059,6 +2089,10 @@ components:
           description: Case-insensitive literal substring.
         personalization_status:
           $ref: "#/components/schemas/PersonalizationStatus"
+        domain:
+          $ref: "#/components/schemas/DatasetDomain"
+        data_improvement_mode:
+          $ref: "#/components/schemas/DataImprovementMode"
         created_at:
           $ref: ../../type/v1/query.yaml#/components/schemas/TimestampRange
         order_by:
