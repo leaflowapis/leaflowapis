@@ -326,6 +326,31 @@ paths:
   /api/v1/assignments/{projectId}/invitations:
     parameters:
       - $ref: ./openapi.yaml#/components/parameters/ProjectId
+    query:
+      summary: Preview a project billing invitation
+      description: |-
+        The current billing account owner can check the project before selecting a member.
+        Supply preview.recipient_user_id to also check the intended recipient. An empty
+        blockers list covers only the checks requested. No invitation is sent, no account
+        is changed and no funds are reserved. Creating an invitation checks again.
+      operationId: preview-project-assignment-invitation
+      tags: [accounts]
+      requestBody:
+        x-sdk-unwrap-preview: true
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewProjectAssignmentInvitationRequest"
+      responses:
+        "200":
+          description: Current invitation blockers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectAssignmentInvitationPreview"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
     post:
       summary: Invite a project member to take over billing
       description: |-
@@ -333,6 +358,10 @@ paths:
         with billing:finance.manage to choose
         their own account. Only one invitation can be active. It expires after 24 hours or when the
         current assignment ends. Paid periods stay in place and refunds go to the original accounts.
+        A change after the preview can still prevent creation. For BILLING_ASSIGNMENT_SWITCH_BLOCKED,
+        error.metadata.blocker identifies the reason. When it is metered_usage, blocker_detail can
+        further identify active_metered_resource, metered_subscription, pending_usage_settlement
+        or pending_statement.
       operationId: create-project-assignment-invitation
       tags: [accounts]
       requestBody:
@@ -709,6 +738,31 @@ components:
       required:
         - items
         - pagination
+    PreviewProjectAssignmentInvitationRequest:
+      type: object
+      additionalProperties: false
+      required: [preview]
+      properties:
+        preview:
+          type: object
+          additionalProperties: false
+          properties:
+            recipient_user_id:
+              type: string
+              format: uuid
+    ProjectAssignmentInvitationPreview:
+      type: object
+      required: [blockers]
+      properties:
+        blockers:
+          type: array
+          description: |-
+            Reasons that prevent sending an invitation. Possible values include pending_order,
+            open_checkout, active_metered_resource, metered_subscription, pending_usage_settlement,
+            pending_statement, ineligible_subscription, assignment_changed, source_unavailable,
+            invitation_exists and recipient_permission_denied. Unknown reasons also prevent sending.
+          items:
+            type: string
     CreateProjectAssignmentInvitationRequest:
       type: object
       additionalProperties: false
