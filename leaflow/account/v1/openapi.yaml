@@ -226,30 +226,6 @@ paths:
                 $ref: "#/components/schemas/AccountKYCResource"
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
-  /api/v1/kyc/verifications:
-    post:
-      summary: Submit a manual KYC verification
-      description:
-        Submits a manual KYC verification request for an individual, enterprise, or organization. A pending
-        submission or an already verified profile is refused; a rejected or revoked account may submit again.
-      operationId: submit-kyc-verification
-      tags:
-        - Account
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SubmitKYCVerificationRequestBody"
-      responses:
-        "202":
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AccountKYCVerificationResource"
-        default:
-          $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/ssh-keys:
     get:
       summary: List the SSH keys of the current account
@@ -1169,45 +1145,6 @@ components:
           $ref: "#/components/schemas/AccountKYCVerificationResource"
         profile:
           $ref: "#/components/schemas/AccountKYCProfileResource"
-      additionalProperties: false
-    SubmitKYCVerificationRequestBody:
-      type: object
-      properties:
-        document_country:
-          description: ISO 3166-1 alpha-2 issuing country or region code
-          type: string
-          minLength: 2
-          maxLength: 2
-        document_number:
-          description: Official document or registration number; never returned in full by standard endpoints
-          type: string
-          minLength: 4
-          maxLength: 64
-        document_type:
-          $ref: "#/components/schemas/KYCDocumentType"
-        latin_name:
-          description: Optional Latin or romanized legal name
-          type: string
-          maxLength: 255
-        legal_name:
-          description: Legal name of the individual, enterprise, or organization
-          type: string
-          minLength: 1
-          maxLength: 255
-        representative_name:
-          description: Required for enterprise and organization subjects; omitted for individuals
-          type: string
-          maxLength: 255
-        representative_role:
-          $ref: "#/components/schemas/KYCRepresentativeRole"
-        subject_type:
-          $ref: "#/components/schemas/KYCSubjectType"
-      required:
-        - subject_type
-        - legal_name
-        - document_country
-        - document_type
-        - document_number
       additionalProperties: false
     SSHKeyResource:
       type: object
