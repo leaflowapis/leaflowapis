@@ -42,6 +42,8 @@ tags:
     description: Launch templates, reusable descriptions of how to create instances.
   - name: network-interfaces
     description: Network interfaces, addresses and attachments.
+  - name: virtual-ips
+    description: Reserved private virtual IPv4 addresses that float across network interfaces in a subnet.
   - name: private-images
     description: Images this project captured from its own instances, and their billed storage.
   - name: public-images
@@ -163,6 +165,14 @@ paths:
     $ref: ./network-interfaces.yaml#/paths/~1api~1v2~1network-interfaces~1{networkInterfaceId}~1addresses
   /api/v2/network-interfaces/{networkInterfaceId}/addresses/{addressId}:
     $ref: ./network-interfaces.yaml#/paths/~1api~1v2~1network-interfaces~1{networkInterfaceId}~1addresses~1{addressId}
+  /api/v2/virtual-ips:
+    $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips
+  /api/v2/virtual-ips/{virtualIpId}:
+    $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips~1{virtualIpId}
+  /api/v2/virtual-ips/{virtualIpId}:bind:
+    $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips~1{virtualIpId}:bind
+  /api/v2/virtual-ips/{virtualIpId}:unbind:
+    $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips~1{virtualIpId}:unbind
   /api/v2/private-images:
     $ref: ./private-images.yaml#/paths/~1api~1v2~1private-images
   /api/v2/private-images/{privateImageId}:
@@ -312,6 +322,8 @@ components:
       $ref: ./identifiers.yaml#/components/schemas/InstanceId
     NetworkInterfaceId:
       $ref: ./identifiers.yaml#/components/schemas/NetworkInterfaceId
+    VirtualIpId:
+      $ref: ./identifiers.yaml#/components/schemas/VirtualIpId
     LaunchTemplateId:
       $ref: ./identifiers.yaml#/components/schemas/LaunchTemplateId
     VirtualPrivateCloudId:
@@ -500,6 +512,18 @@ components:
       $ref: ./network-interfaces.yaml#/components/schemas/NetworkInterfaceAttachment
     NetworkInterfaceAttachmentList:
       $ref: ./network-interfaces.yaml#/components/schemas/NetworkInterfaceAttachmentList
+    VirtualIp:
+      $ref: ./virtual-ips.yaml#/components/schemas/VirtualIp
+    VirtualIpListResponseBody:
+      $ref: ./virtual-ips.yaml#/components/schemas/VirtualIpListResponseBody
+    CreateVirtualIpRequestBody:
+      $ref: ./virtual-ips.yaml#/components/schemas/CreateVirtualIpRequestBody
+    UpdateVirtualIpRequestBody:
+      $ref: ./virtual-ips.yaml#/components/schemas/UpdateVirtualIpRequestBody
+    BindVirtualIpRequestBody:
+      $ref: ./virtual-ips.yaml#/components/schemas/BindVirtualIpRequestBody
+    UnbindVirtualIpRequestBody:
+      $ref: ./virtual-ips.yaml#/components/schemas/UnbindVirtualIpRequestBody
     DeletePrivateImageResponseBody:
       $ref: ./private-images.yaml#/components/schemas/DeletePrivateImageResponseBody
     PrivateImageResource:

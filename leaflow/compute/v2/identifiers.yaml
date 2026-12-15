@@ -16,6 +16,14 @@ components:
       minLength: 30
       maxLength: 30
       pattern: ^eni_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    VirtualIpId:
+      description:
+        The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not
+        an alternative representation.
+      type: string
+      minLength: 30
+      maxLength: 30
+      pattern: ^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
     LaunchTemplateId:
       description:
         The public lt resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an
