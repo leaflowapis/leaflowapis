@@ -55,6 +55,18 @@ components:
       minLength: 30
       maxLength: 30
       pattern: ^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    ElasticIpIdOrWildcard:
+      description:
+        An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).
+      type: string
+      pattern: ^(?:-|eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25})$
+      example: "-"
+    ElasticIpPortForwardingId:
+      description: Compute ElasticIpPortForwarding TypeID. UUID text is not accepted.
+      type: string
+      minLength: 40
+      maxLength: 40
+      pattern: ^eipforwarding_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
     InternetLineId:
       type: string
       minLength: 31

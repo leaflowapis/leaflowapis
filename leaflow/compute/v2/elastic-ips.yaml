@@ -297,7 +297,7 @@ paths:
 
         The target becomes what the elastic IP points at. Repeating the request for the target it already points at changes nothing; an elastic IP associated with another target is refused with `ELASTIC_IP_ALREADY_ASSOCIATED` (409), and is moved by disassociating it first, so that the moment traffic stops reaching the old target is one the caller chose. The elastic IP is `associating` until the association is confirmed, and with an instance as the target that instance is `associating_elastic_ip` as well, so the instance must not have another operation in progress. An instance still being created after its order was accepted can be the target: the association is accepted and made once the instance is created, and fails with `COMPUTE_RESOURCE_CREATION_FAILED` if the instance's creation fails. An instance whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`.
 
-        The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`.
+        The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`. An elastic IP that has active port forwardings is refused with 409 `ELASTIC_IP_HAS_PORT_FORWARDINGS`, and a private IPv4 address referenced by active port forwardings is refused with 409 `ELASTIC_IP_PRIVATE_ADDRESS_HAS_PORT_FORWARDINGS`.
       operationId: associate-elastic-ip
       tags:
         - elastic-ips
@@ -528,6 +528,18 @@ components:
           description: The active attack or blackhole mitigation affecting this address; null when no attack is active.
           anyOf:
             - $ref: ./attack-incidents.yaml#/components/schemas/ActiveAttackSummary
+            - type: "null"
+        port_forwarding_count:
+          description: Number of active port forwarding rules configured on this elastic IP.
+          type: integer
+          format: int64
+          minimum: 0
+        port_forwarding_virtual_private_cloud_id:
+          description:
+            Virtual private cloud locked by active port forwarding rules on this elastic IP; null when no
+            port forwarding rule is active.
+          anyOf:
+            - $ref: ./identifiers.yaml#/components/schemas/VirtualPrivateCloudId
             - type: "null"
       required:
         - internet_charge_type

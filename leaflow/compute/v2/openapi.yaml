@@ -32,6 +32,8 @@ tags:
     description: Public network products; prices and checkout belong to Billing.
   - name: elastic-ips
     description: Elastic IP resources, bandwidth and associations.
+  - name: elastic-ip-port-forwardings
+    description: Layer-4 TCP/UDP port forwarding rules mapping elastic IP ports to private IPv4 addresses.
   - name: instance-families
     description: Instance families.
   - name: instance-types
@@ -109,6 +111,10 @@ paths:
     $ref: ./elastic-ips.yaml#/paths/~1api~1v2~1elastic-ips~1{elasticIpId}:associate
   /api/v2/elastic-ips/{elasticIpId}:disassociate:
     $ref: ./elastic-ips.yaml#/paths/~1api~1v2~1elastic-ips~1{elasticIpId}:disassociate
+  /api/v2/elastic-ips/{elasticIpId}/port-forwardings:
+    $ref: ./elastic-ip-port-forwardings.yaml#/paths/~1api~1v2~1elastic-ips~1{elasticIpId}~1port-forwardings
+  /api/v2/elastic-ips/{elasticIpId}/port-forwardings/{portForwardingId}:
+    $ref: ./elastic-ip-port-forwardings.yaml#/paths/~1api~1v2~1elastic-ips~1{elasticIpId}~1port-forwardings~1{portForwardingId}
   /api/v2/instance-families:
     $ref: ./instance-families.yaml#/paths/~1api~1v2~1instance-families
   /api/v2/instance-families/{instanceFamilyId}:
@@ -794,3 +800,15 @@ components:
       $ref: ./load-balancers.yaml#/components/schemas/CreateLoadBalancerTargetRequestBody
     ReplaceLoadBalancerListenerTargetsRequestBody:
       $ref: ./load-balancers.yaml#/components/schemas/ReplaceLoadBalancerListenerTargetsRequestBody
+    ElasticIpPortForwardingProtocol:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/ElasticIpPortForwardingProtocol
+    ElasticIpPortForwardingState:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/ElasticIpPortForwardingState
+    ElasticIpPortForwarding:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/ElasticIpPortForwarding
+    ElasticIpPortForwardingListResponseBody:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/ElasticIpPortForwardingListResponseBody
+    CreateElasticIpPortForwardingRequestBody:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/CreateElasticIpPortForwardingRequestBody
+    UpdateElasticIpPortForwardingRequestBody:
+      $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/UpdateElasticIpPortForwardingRequestBody
