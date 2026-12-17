@@ -188,3 +188,31 @@ components:
       maxLength: 41
       pattern: ^attackincident_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
       description: Compute AttackIncident TypeID. UUID text is not accepted.
+    NatGatewayId:
+      description:
+        The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not
+        an alternative representation.
+      type: string
+      minLength: 32
+      maxLength: 32
+      pattern: ^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    LoadBalancerId:
+      description:
+        The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not
+        an alternative representation.
+      type: string
+      minLength: 29
+      maxLength: 29
+      pattern: ^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    LoadBalancerListenerId:
+      description: Compute LoadBalancerListener TypeID. UUID text is not accepted.
+      type: string
+      minLength: 37
+      maxLength: 37
+      pattern: ^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    LoadBalancerTargetId:
+      description: Compute LoadBalancerTarget TypeID. UUID text is not accepted.
+      type: string
+      minLength: 35
+      maxLength: 35
+      pattern: ^lbtarget_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
