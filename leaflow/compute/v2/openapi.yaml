@@ -730,8 +730,6 @@ components:
       $ref: ./volumes.yaml#/components/schemas/VolumePerformance
     VolumeAttachmentList:
       $ref: ./volumes.yaml#/components/schemas/VolumeAttachmentList
-    NatGatewayEgressType:
-      $ref: ./nat-gateways.yaml#/components/schemas/NatGatewayEgressType
     NatGateway:
       $ref: ./nat-gateways.yaml#/components/schemas/NatGateway
     NatGatewayListResponseBody:
