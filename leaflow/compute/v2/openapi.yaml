@@ -50,6 +50,10 @@ tags:
     description: Network interfaces, addresses and attachments.
   - name: virtual-ips
     description: Reserved private virtual IPv4 addresses that float across network interfaces in a subnet.
+  - name: private-link-services
+    description: Platform services available for private VPC connectivity within a region.
+  - name: private-link-endpoints
+    description: Private VPC endpoints connecting a subnet to a platform service over a dedicated private IPv4 address.
   - name: private-images
     description: Images this project captured from its own instances, and their billed storage.
   - name: public-images
@@ -209,6 +213,14 @@ paths:
     $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips~1{virtualIpId}:bind
   /api/v2/virtual-ips/{virtualIpId}:unbind:
     $ref: ./virtual-ips.yaml#/paths/~1api~1v2~1virtual-ips~1{virtualIpId}:unbind
+  /api/v2/private-link-services:
+    $ref: ./private-links.yaml#/paths/~1api~1v2~1private-link-services
+  /api/v2/private-link-services/{serviceId}:
+    $ref: ./private-links.yaml#/paths/~1api~1v2~1private-link-services~1{serviceId}
+  /api/v2/private-link-endpoints:
+    $ref: ./private-links.yaml#/paths/~1api~1v2~1private-link-endpoints
+  /api/v2/private-link-endpoints/{endpointId}:
+    $ref: ./private-links.yaml#/paths/~1api~1v2~1private-link-endpoints~1{endpointId}
   /api/v2/private-images:
     $ref: ./private-images.yaml#/paths/~1api~1v2~1private-images
   /api/v2/private-images/{privateImageId}:
@@ -422,6 +434,14 @@ components:
       $ref: ./identifiers.yaml#/components/schemas/LoadBalancerListenerId
     LoadBalancerTargetId:
       $ref: ./identifiers.yaml#/components/schemas/LoadBalancerTargetId
+    PrivateLinkServiceId:
+      $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+    PrivateLinkServiceListenerId:
+      $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceListenerId
+    PrivateLinkEndpointId:
+      $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointId
+    PrivateLinkEndpointListenerId:
+      $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointListenerId
     AttackDirection:
       $ref: ./attack-incidents.yaml#/components/schemas/AttackDirection
     AttackIncidentStatus:
@@ -812,3 +832,25 @@ components:
       $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/CreateElasticIpPortForwardingRequestBody
     UpdateElasticIpPortForwardingRequestBody:
       $ref: ./elastic-ip-port-forwardings.yaml#/components/schemas/UpdateElasticIpPortForwardingRequestBody
+    PrivateLinkProtocol:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkProtocol
+    PrivateLinkServiceStatus:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkServiceStatus
+    PrivateLinkServiceListener:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkServiceListener
+    PrivateLinkService:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkService
+    PrivateLinkServiceListResponseBody:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkServiceListResponseBody
+    PrivateLinkEndpointStatus:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkEndpointStatus
+    PrivateLinkEndpointListener:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkEndpointListener
+    PrivateLinkEndpoint:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkEndpoint
+    PrivateLinkEndpointListResponseBody:
+      $ref: ./private-links.yaml#/components/schemas/PrivateLinkEndpointListResponseBody
+    CreatePrivateLinkEndpointRequestBody:
+      $ref: ./private-links.yaml#/components/schemas/CreatePrivateLinkEndpointRequestBody
+    UpdatePrivateLinkEndpointRequestBody:
+      $ref: ./private-links.yaml#/components/schemas/UpdatePrivateLinkEndpointRequestBody

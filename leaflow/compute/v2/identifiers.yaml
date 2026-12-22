@@ -56,8 +56,7 @@ components:
       maxLength: 30
       pattern: ^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
     ElasticIpIdOrWildcard:
-      description:
-        An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).
+      description: An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).
       type: string
       pattern: ^(?:-|eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25})$
       example: "-"
@@ -228,3 +227,31 @@ components:
       minLength: 35
       maxLength: 35
       pattern: ^lbtarget_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    PrivateLinkServiceId:
+      description:
+        The public pls resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not
+        an alternative representation.
+      type: string
+      minLength: 30
+      maxLength: 30
+      pattern: ^pls_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    PrivateLinkServiceListenerId:
+      description: Compute PrivateLinkServiceListener TypeID. UUID text is not accepted.
+      type: string
+      minLength: 33
+      maxLength: 33
+      pattern: ^plslis_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    PrivateLinkEndpointId:
+      description:
+        The public ple resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not
+        an alternative representation.
+      type: string
+      minLength: 30
+      maxLength: 30
+      pattern: ^ple_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    PrivateLinkEndpointListenerId:
+      description: Compute PrivateLinkEndpointListener TypeID. UUID text is not accepted.
+      type: string
+      minLength: 33
+      maxLength: 33
+      pattern: ^plelis_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$

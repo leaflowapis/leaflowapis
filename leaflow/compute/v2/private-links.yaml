@@ -1,0 +1,431 @@
+paths:
+  /api/v2/private-link-services:
+    get:
+      summary: List available PrivateLink services
+      description:
+        Lists platform services available for private connectivity in this project. Only active services
+        available in enabled regions and accessible to this project are returned.
+      operationId: list-private-link-services
+      tags:
+        - private-link-services
+      parameters:
+        - name: region_id
+          in: query
+          required: false
+          description: Only PrivateLink services in this region.
+          explode: false
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/RegionId
+        - name: owner_service
+          in: query
+          required: false
+          description: Only PrivateLink services offered by this platform service category.
+          explode: false
+          schema:
+            type: string
+            maxLength: 64
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkServiceListResponseBody"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v2/private-link-services/{serviceId}:
+    get:
+      summary: Retrieve an available PrivateLink service
+      description: Returns an available PrivateLink service accessible to this project.
+      operationId: get-private-link-service
+      tags:
+        - private-link-services
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkService"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v2/private-link-endpoints:
+    get:
+      summary: List PrivateLink endpoints
+      description:
+        Lists PrivateLink endpoints in this project, including both user-managed endpoints and read-only
+        endpoints managed by platform services (`lease != null`).
+      operationId: list-private-link-endpoints
+      tags:
+        - private-link-endpoints
+      parameters:
+        - name: region_id
+          in: query
+          required: false
+          description: Only PrivateLink endpoints in this region.
+          explode: false
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/RegionId
+        - name: virtual_private_cloud_id
+          in: query
+          required: false
+          description: Only PrivateLink endpoints in this virtual private cloud.
+          explode: false
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/VirtualPrivateCloudId
+        - name: subnet_id
+          in: query
+          required: false
+          description: Only PrivateLink endpoints in this subnet.
+          explode: false
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/SubnetId
+        - name: service_id
+          in: query
+          required: false
+          description: Only PrivateLink endpoints connected to this PrivateLink service.
+          explode: false
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkEndpointListResponseBody"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    post:
+      summary: Create a PrivateLink endpoint
+      description: |-
+        Creates a PrivateLink endpoint inside a virtual private cloud subnet connected to a PrivateLink service in the same region.
+
+        The endpoint allocates a dedicated private IPv4 address (`address`) within `subnet_id` and exposes the target service's TCP ports privately inside the virtual private cloud without traversing the public internet.
+      operationId: create-private-link-endpoint
+      tags:
+        - private-link-endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePrivateLinkEndpointRequestBody"
+      responses:
+        "202":
+          description: The PrivateLink endpoint was accepted and is being created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkEndpoint"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v2/private-link-endpoints/{endpointId}:
+    get:
+      summary: Retrieve a PrivateLink endpoint
+      description: Returns a PrivateLink endpoint in this project.
+      operationId: get-private-link-endpoint
+      tags:
+        - private-link-endpoints
+      parameters:
+        - name: endpointId
+          in: path
+          required: true
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointId
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkEndpoint"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    patch:
+      summary: Update a PrivateLink endpoint
+      description:
+        Changes descriptive fields (`name` and `description`) only. Refused while managed by another
+        platform service (`PRIVATE_LINK_ENDPOINT_LEASED`).
+      operationId: update-private-link-endpoint
+      tags:
+        - private-link-endpoints
+      parameters:
+        - name: endpointId
+          in: path
+          required: true
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePrivateLinkEndpointRequestBody"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkEndpoint"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    delete:
+      summary: Delete a PrivateLink endpoint
+      description: |-
+        Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
+
+        Refused while managed by another platform service (`PRIVATE_LINK_ENDPOINT_LEASED`) or while another operation runs (`PRIVATE_LINK_ENDPOINT_BUSY` / `COMPUTE_RESOURCE_BUSY`).
+      operationId: delete-private-link-endpoint
+      tags:
+        - private-link-endpoints
+      parameters:
+        - name: endpointId
+          in: path
+          required: true
+          schema:
+            $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointId
+      responses:
+        "202":
+          description: Deletion was accepted. The endpoint is `deleting` until removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLinkEndpoint"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+components:
+  schemas:
+    PrivateLinkProtocol:
+      description: Transport protocol exposed by a PrivateLink listener.
+      type: string
+      enum:
+        - tcp
+    PrivateLinkServiceStatus:
+      description: Availability state of a PrivateLink service.
+      type: string
+      enum:
+        - active
+    PrivateLinkServiceListener:
+      description: One TCP port exposed by a PrivateLink service.
+      type: object
+      properties:
+        id:
+          $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceListenerId
+        name:
+          type: string
+        protocol:
+          $ref: "#/components/schemas/PrivateLinkProtocol"
+        port:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+      required:
+        - id
+        - name
+        - protocol
+        - port
+      additionalProperties: false
+    PrivateLinkService:
+      description: A platform service available for private VPC connectivity within a region.
+      type: object
+      properties:
+        id:
+          $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+        region_id:
+          $ref: ./identifiers.yaml#/components/schemas/RegionId
+        name:
+          type: string
+        description:
+          type: string
+        owner_service:
+          description: Platform service category providing this PrivateLink service.
+          type: string
+        listeners:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivateLinkServiceListener"
+        status:
+          $ref: "#/components/schemas/PrivateLinkServiceStatus"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - region_id
+        - name
+        - description
+        - owner_service
+        - listeners
+        - status
+        - created_at
+        - updated_at
+      additionalProperties: false
+    PrivateLinkServiceListResponseBody:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivateLinkService"
+        pagination:
+          $ref: ../../type/v1/pagination.yaml#/components/schemas/OffsetPagination
+      required:
+        - items
+        - pagination
+      additionalProperties: false
+    PrivateLinkEndpointStatus:
+      description:
+        "`pending` or `creating` until provisioned, then `available`. `updating` or `deleting` is shown
+        while an operation runs. `error` means provisioning failed; delete it and create another."
+      type: string
+      enum:
+        - pending
+        - creating
+        - available
+        - updating
+        - deleting
+        - error
+        - deleted
+    PrivateLinkEndpointListener:
+      description: One TCP port exposed on a PrivateLink endpoint's private IPv4 address.
+      type: object
+      properties:
+        id:
+          $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointListenerId
+        name:
+          type: string
+        protocol:
+          $ref: "#/components/schemas/PrivateLinkProtocol"
+        port:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+      required:
+        - id
+        - name
+        - protocol
+        - port
+      additionalProperties: false
+    PrivateLinkEndpoint:
+      description: A private VPC endpoint connecting a subnet to a platform service over a private IPv4 address.
+      type: object
+      properties:
+        id:
+          $ref: ./identifiers.yaml#/components/schemas/PrivateLinkEndpointId
+        region_id:
+          $ref: ./identifiers.yaml#/components/schemas/RegionId
+        virtual_private_cloud_id:
+          $ref: ./identifiers.yaml#/components/schemas/VirtualPrivateCloudId
+        subnet_id:
+          $ref: ./identifiers.yaml#/components/schemas/SubnetId
+        service_id:
+          description: Target PrivateLink service identifier; null for dedicated platform-managed endpoints.
+          anyOf:
+            - $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+            - type: "null"
+        name:
+          type: string
+        description:
+          type: string
+        address:
+          description: Private IPv4 address allocated in `subnet_id`; null until provisioned.
+          anyOf:
+            - $ref: ./elastic-ips.yaml#/components/schemas/Ipv4HostAddress
+            - type: "null"
+        listeners:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivateLinkEndpointListener"
+        lease:
+          description: Platform service currently managing this endpoint; null when user-managed.
+          anyOf:
+            - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/PrivateLinkEndpointStatus"
+        latest_operation:
+          description: Most recent operation started on this endpoint; null when none has been recorded.
+          anyOf:
+            - $ref: ./latest-operations.yaml#/components/schemas/LatestOperation
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - region_id
+        - virtual_private_cloud_id
+        - subnet_id
+        - service_id
+        - name
+        - description
+        - address
+        - listeners
+        - lease
+        - status
+        - latest_operation
+        - created_at
+        - updated_at
+      additionalProperties: false
+    PrivateLinkEndpointListResponseBody:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivateLinkEndpoint"
+        pagination:
+          $ref: ../../type/v1/pagination.yaml#/components/schemas/OffsetPagination
+      required:
+        - items
+        - pagination
+      additionalProperties: false
+    CreatePrivateLinkEndpointRequestBody:
+      type: object
+      properties:
+        subnet_id:
+          $ref: ./identifiers.yaml#/components/schemas/SubnetId
+        service_id:
+          $ref: ./identifiers.yaml#/components/schemas/PrivateLinkServiceId
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 255
+      required:
+        - subnet_id
+        - service_id
+      additionalProperties: false
+    UpdatePrivateLinkEndpointRequestBody:
+      description: Descriptive fields of a PrivateLink endpoint; at least one must be provided.
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 255
+      minProperties: 1
+      additionalProperties: false
