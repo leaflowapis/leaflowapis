@@ -1,7 +1,10 @@
 components:
   schemas:
     ResourceLease:
-      description: Read-only reference to the platform service currently using this Compute resource.
+      deprecated: true
+      description:
+        "Read-only reference to the platform service currently using this Compute resource.
+        Deprecated: superseded by ManagedBy (managed_by). Retained for backward compatibility."
       type: object
       properties:
         service:

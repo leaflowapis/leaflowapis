@@ -39,7 +39,8 @@ paths:
         the volume is created, and is refunded if the volume's creation fails. A volume whose purchase still awaits checkout
         or payment is refused with `COMPUTE_PURCHASE_PENDING`.\n\nThe backup is `pending` from the moment its Checkout Session
         is created until it is delivered or its checkout or order ends. Every other operation on it is refused with `COMPUTE_RESOURCE_BUSY`
-        meanwhile, and its deletion with `COMPUTE_PURCHASE_PENDING` while its purchase awaits checkout or payment."
+        meanwhile, and its deletion with `COMPUTE_PURCHASE_PENDING` while its purchase awaits checkout or payment. Refused
+        with 409 `VOLUME_LEASED` if the source volume is managed by another platform service."
       operationId: create-volume-backup
       tags:
         - volume-backups

@@ -163,7 +163,7 @@ paths:
       description: |-
         Adds a protocol/port listener with optional health checks to this load balancer. `(protocol, protocol_port)` must be unique on the load balancer (409 `LOAD_BALANCER_LISTENER_CONFLICT`).
 
-        The load balancer enters `updating` until the listener is ready.
+        The load balancer enters `updating` until the listener is ready. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: create-load-balancer-listener
       tags:
         - load-balancers
@@ -216,7 +216,7 @@ paths:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
     patch:
       summary: Update a load balancer listener
-      description: Changes descriptive metadata (`name`) only. To modify `allowed_cidrs`, `health_check`, or `admin_state_up`, use `:configure`.
+      description: Changes descriptive metadata (`name`) only. To modify `allowed_cidrs`, `health_check`, or `admin_state_up`, use `:configure`. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: update-load-balancer-listener
       tags:
         - load-balancers
@@ -248,7 +248,7 @@ paths:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
     delete:
       summary: Delete a load balancer listener
-      description: Deletes the listener, its health check, and its backend target registrations.
+      description: Deletes the listener, its health check, and its backend target registrations. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: delete-load-balancer-listener
       tags:
         - load-balancers
@@ -287,7 +287,7 @@ paths:
     post:
       summary: Reconfigure a load balancer listener
       description: |-
-        Updates data-plane settings of the listener (`allowed_cidrs`, `health_check`, and/or `admin_state_up`). Omit a field to keep its current value; set `health_check` to `null` to disable health checking, or set `allowed_cidrs` to `[]` to allow all sources.
+        Updates data-plane settings of the listener (`allowed_cidrs`, `health_check`, and/or `admin_state_up`). Omit a field to keep its current value; set `health_check` to `null` to disable health checking, or set `allowed_cidrs` to `[]` to allow all sources. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: configure-load-balancer-listener
       tags:
         - load-balancers
@@ -337,7 +337,7 @@ paths:
     post:
       summary: Add a backend target to a listener
       description: |-
-        Registers a backend IPv4 target in the same virtual private cloud to receive traffic from this listener on `protocol_port`. Specify either a managed `network_interface_address_id` or an explicit `(subnet_id, address)` pair. Duplicate `(address, protocol_port)` targets on the same listener are refused with 409 `LOAD_BALANCER_TARGET_CONFLICT`.
+        Registers a backend IPv4 target in the same virtual private cloud to receive traffic from this listener on `protocol_port`. Specify either a managed `network_interface_address_id` or an explicit `(subnet_id, address)` pair. Duplicate `(address, protocol_port)` targets on the same listener are refused with 409 `LOAD_BALANCER_TARGET_CONFLICT`. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: create-load-balancer-target
       tags:
         - load-balancers
@@ -381,7 +381,7 @@ paths:
           $ref: ./identifiers.yaml#/components/schemas/LoadBalancerListenerId
     post:
       summary: Replace all backend targets of a listener
-      description: Declaratively replaces the full set of backend targets on this listener. Targets omitted from `targets` are removed; new targets are added.
+      description: Declaratively replaces the full set of backend targets on this listener. Targets omitted from `targets` are removed; new targets are added. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: replace-load-balancer-listener-targets
       tags:
         - load-balancers
@@ -403,6 +403,7 @@ paths:
   /api/v2/load-balancers/{loadBalancerId}/listeners/{listenerId}/targets/{targetId}:
     delete:
       summary: Remove a backend target from a listener
+      description: Removes a backend target registration from this listener. Refused with 409 `LOAD_BALANCER_LEASED` while the load balancer is managed by another platform service.
       operationId: delete-load-balancer-target
       tags:
         - load-balancers
@@ -550,9 +551,15 @@ components:
         operating_status:
           $ref: "#/components/schemas/LoadBalancerOperatingStatus"
         lease:
-          description: Platform service currently managing this load balancer; null when user-managed.
+          deprecated: true
+          description: Deprecated; use `managed_by` instead. Platform service currently managing this load balancer; null when user-managed.
           anyOf:
             - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        managed_by:
+          description: Platform service managing this load balancer; absent or null when user-managed.
+          anyOf:
+            - $ref: ./managed-by.yaml#/components/schemas/ManagedBy
             - type: "null"
         latest_operation:
           description: Most recent operation started on this load balancer; null when none has been recorded.

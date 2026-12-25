@@ -78,7 +78,7 @@ paths:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
     patch:
       summary: Update a virtual IP
-      description: Changes the display name. It is not an operation and is accepted at any time unless managed by another platform service.
+      description: Changes the display name. It is not an operation and is accepted at any time unless managed by another platform service (409 `VIRTUAL_IP_LEASED`).
       operationId: update-virtual-ip
       tags:
         - virtual-ips
@@ -140,6 +140,8 @@ paths:
         Atomically moves this virtual IP onto the target network interface in the same subnet. If it was bound to another network interface, it is removed from the previous interface before being enabled on the new one.
 
         Pass `expected_generation` for optimistic concurrency control during automated failover (`VIRTUAL_IP_GENERATION_CONFLICT` on mismatch).
+
+        Refused while managed by another platform service (409 `VIRTUAL_IP_LEASED`), or if the target network interface is managed by another platform service (409 `NETWORK_INTERFACE_LEASED`).
       operationId: bind-virtual-ip
       tags:
         - virtual-ips
@@ -167,7 +169,7 @@ paths:
           $ref: ./identifiers.yaml#/components/schemas/VirtualIpId
     post:
       summary: Unbind a virtual IP from its network interface
-      description: Detaches this virtual IP from its currently bound network interface. Idempotent when already unbound.
+      description: Detaches this virtual IP from its currently bound network interface. Idempotent when already unbound. Refused while managed by another platform service (409 `VIRTUAL_IP_LEASED`).
       operationId: unbind-virtual-ip
       tags:
         - virtual-ips
@@ -217,9 +219,15 @@ components:
           format: int64
           minimum: 1
         lease:
-          description: Platform service currently managing this virtual IP; absent or null when user-managed.
+          deprecated: true
+          description: Deprecated; use `managed_by` instead. Platform service currently managing this virtual IP; absent or null when user-managed.
           anyOf:
             - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        managed_by:
+          description: Platform service managing this virtual IP; absent or null when user-managed.
+          anyOf:
+            - $ref: ./managed-by.yaml#/components/schemas/ManagedBy
             - type: "null"
         status:
           description: "`pending` until created, then `available`. `error` means creation failed; delete it and create another. `deleting` is shown while deletion runs."

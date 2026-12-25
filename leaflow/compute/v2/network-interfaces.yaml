@@ -68,6 +68,8 @@ paths:
         Changes the name. It is not an operation and is accepted at any time. Replacing the security groups is `:replaceSecurityGroups`.
 
         Secondary IPv4 addresses are added and removed under `/network-interfaces/{networkInterfaceId}/addresses`.
+
+        Refused while managed by another platform service (409 `NETWORK_INTERFACE_LEASED`).
       operationId: update-network-interface
       tags:
         - network-interfaces
@@ -96,7 +98,8 @@ paths:
       summary: Delete a network interface
       description:
         The primary network interface cannot be deleted on its own, as it is released with the instance. A
-        network interface still attached to an instance cannot be deleted either.
+        network interface still attached to an instance cannot be deleted either. Refused while managed by another
+        platform service (409 `NETWORK_INTERFACE_LEASED`).
       operationId: delete-network-interface
       tags:
         - network-interfaces
@@ -127,7 +130,8 @@ paths:
       description:
         "`security_group_ids` is the complete new set, one to five groups of the network interface's virtual private
         cloud; groups left out are removed. It applies to traffic of the running instance as soon as it is in place, and the
-        network interface is `updating_security_groups` until then."
+        network interface is `updating_security_groups` until then. Refused while managed by another platform service (409
+        `NETWORK_INTERFACE_LEASED`)."
       operationId: replace-network-interface-security-groups
       tags:
         - network-interfaces
@@ -154,7 +158,7 @@ paths:
 
         **The operating system has to be configured to use it**: DHCP hands out only the primary address. Changing the addresses of a network interface in use may briefly interrupt its traffic.
 
-        A network interface holds at most its instance's instance type's `max_ipv4_per_network_interface` IPv4 addresses while attached, and 50 otherwise (409 `NETWORK_INTERFACE_ADDRESS_CEILING`). An address already in use in the subnet is refused with 409 `NETWORK_INTERFACE_ADDRESS_ALREADY_TAKEN`, a full subnet with 409 `NETWORK_INTERFACE_SUBNET_EXHAUSTED`.
+        A network interface holds at most its instance's instance type's `max_ipv4_per_network_interface` IPv4 addresses while attached, and 50 otherwise (409 `NETWORK_INTERFACE_ADDRESS_CEILING`). An address already in use in the subnet is refused with 409 `NETWORK_INTERFACE_ADDRESS_ALREADY_TAKEN`, a full subnet with 409 `NETWORK_INTERFACE_SUBNET_EXHAUSTED`, and a network interface managed by another platform service with 409 `NETWORK_INTERFACE_LEASED`.
       operationId: create-network-interface-address
       tags:
         - network-interfaces
@@ -188,7 +192,8 @@ paths:
         and an address an elastic IP is associated with is refused until it is disassociated (409
         `NETWORK_INTERFACE_ADDRESS_ASSOCIATED`). This operation does not remove IPv6 addresses; an IPv6 address is
         rejected with 409 `NETWORK_INTERFACE_ADDRESS_PRIMARY`. IPv6 addresses are removed when their virtual private
-        cloud CIDR block is disassociated or their network interface is deleted.
+        cloud CIDR block is disassociated or their network interface is deleted. Refused while the network interface is
+        managed by another platform service (409 `NETWORK_INTERFACE_LEASED`).
       operationId: delete-network-interface-address
       tags:
         - network-interfaces
@@ -253,9 +258,15 @@ components:
             - $ref: "#/components/schemas/NetworkInterfaceAttachment"
             - type: "null"
         lease:
-          description: Platform service currently using this network interface; absent or null when not managed by another service.
+          deprecated: true
+          description: Deprecated; use `managed_by` instead. Platform service currently using this network interface; absent or null when not managed by another service.
           anyOf:
             - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        managed_by:
+          description: Platform service managing this network interface; absent or null when user-managed.
+          anyOf:
+            - $ref: ./managed-by.yaml#/components/schemas/ManagedBy
             - type: "null"
         status:
           description:

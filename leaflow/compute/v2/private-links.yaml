@@ -62,7 +62,7 @@ paths:
       summary: List PrivateLink endpoints
       description:
         Lists PrivateLink endpoints in this project, including both user-managed endpoints and read-only
-        endpoints managed by platform services (`lease != null`).
+        endpoints managed by platform services (`managed_by != null`).
       operationId: list-private-link-endpoints
       tags:
         - private-link-endpoints
@@ -354,9 +354,15 @@ components:
           items:
             $ref: "#/components/schemas/PrivateLinkEndpointListener"
         lease:
-          description: Platform service currently managing this endpoint; null when user-managed.
+          deprecated: true
+          description: Deprecated; use `managed_by` instead. Platform service currently managing this endpoint; null when user-managed.
           anyOf:
             - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        managed_by:
+          description: Platform service managing this endpoint; absent or null when user-managed.
+          anyOf:
+            - $ref: ./managed-by.yaml#/components/schemas/ManagedBy
             - type: "null"
         status:
           $ref: "#/components/schemas/PrivateLinkEndpointStatus"

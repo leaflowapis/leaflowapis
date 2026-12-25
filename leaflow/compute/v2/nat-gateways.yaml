@@ -360,9 +360,15 @@ components:
             - provisioning_failed
             -
         lease:
-          description: Platform service currently managing this NAT gateway; null when user-managed.
+          deprecated: true
+          description: Deprecated; use `managed_by` instead. Platform service currently managing this NAT gateway; null when user-managed.
           anyOf:
             - $ref: ./leases.yaml#/components/schemas/ResourceLease
+            - type: "null"
+        managed_by:
+          description: Platform service managing this NAT gateway; absent or null when user-managed.
+          anyOf:
+            - $ref: ./managed-by.yaml#/components/schemas/ManagedBy
             - type: "null"
         latest_operation:
           description: Most recent operation started on this NAT gateway; null when none has been recorded.
