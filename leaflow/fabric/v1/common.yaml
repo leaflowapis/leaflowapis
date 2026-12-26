@@ -210,17 +210,12 @@ components:
       additionalProperties:
         type: string
         maxLength: 256
-    BillingStatus:
-      description: |-
-        Billing lifecycle status of a billable network resource.
-        - `active`: Subscription is active and network access is enabled.
-        - `suspended`: External access is suspended due to billing restrictions while address allocations remain reserved.
-        - `terminated`: Subscription has been terminated and the resource is pending or has completed reclamation.
-      type: string
-      enum:
-        - active
-        - suspended
-        - terminated
+    LockEffect:
+      $ref: ../../type/v1/lock.yaml#/components/schemas/LockEffect
+    ResourceLock:
+      $ref: ../../type/v1/lock.yaml#/components/schemas/ResourceLock
+    ResourceLocks:
+      $ref: ../../type/v1/lock.yaml#/components/schemas/ResourceLocks
     InternetChargeType:
       description: |-
         What the internet component of a floating IP or NAT gateway charges for.

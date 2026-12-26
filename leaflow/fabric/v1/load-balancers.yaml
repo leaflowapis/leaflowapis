@@ -493,11 +493,10 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status; null when unbilled.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
+        locks:
+          description: Active concurrency and access locks held on this load balancer; empty when unlocked.
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/ResourceLocks
           readOnly: true
         controller_type:
           description: Platform controller kind stewarding this load balancer's lifecycle; null when user-controlled.
@@ -540,7 +539,7 @@ components:
         - status
         - operating_status
         - subscription_id
-        - billing_status
+        - locks
         - controller_type
         - controller_id
         - latest_operation

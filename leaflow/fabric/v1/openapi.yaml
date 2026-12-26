@@ -252,8 +252,12 @@ components:
       $ref: ./common.yaml#/components/schemas/Ipv4HostAddress
     Labels:
       $ref: ./common.yaml#/components/schemas/Labels
-    BillingStatus:
-      $ref: ./common.yaml#/components/schemas/BillingStatus
+    LockEffect:
+      $ref: ./common.yaml#/components/schemas/LockEffect
+    ResourceLock:
+      $ref: ./common.yaml#/components/schemas/ResourceLock
+    ResourceLocks:
+      $ref: ./common.yaml#/components/schemas/ResourceLocks
     InternetChargeType:
       $ref: ./common.yaml#/components/schemas/InternetChargeType
     BillingChoice:

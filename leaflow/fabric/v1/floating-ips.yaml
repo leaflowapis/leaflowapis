@@ -542,9 +542,6 @@ components:
           minimum: 0
         internet_charge_type:
           $ref: ./common.yaml#/components/schemas/InternetChargeType
-        suspended:
-          description: Whether external forwarding is currently suspended.
-          type: boolean
         status:
           $ref: "#/components/schemas/FloatingIpStatus"
         failure_reason:
@@ -558,11 +555,10 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status; null when unbilled.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
+        locks:
+          description: Active concurrency and access locks held on this floating IP; empty when unlocked.
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/ResourceLocks
           readOnly: true
         controller_type:
           description: Platform controller kind stewarding this floating IP's lifecycle; null when user-controlled.
@@ -609,11 +605,6 @@ components:
             - string
             - "null"
           format: date-time
-        released_at:
-          type:
-            - string
-            - "null"
-          format: date-time
         created_at:
           type: string
           format: date-time
@@ -629,11 +620,10 @@ components:
         - address
         - bandwidth_mbps
         - internet_charge_type
-        - suspended
         - status
         - failure_reason
         - subscription_id
-        - billing_status
+        - locks
         - controller_type
         - controller_id
         - binding
@@ -643,7 +633,6 @@ components:
         - latest_operation
         - labels
         - allocated_at
-        - released_at
         - created_at
         - updated_at
       additionalProperties: false

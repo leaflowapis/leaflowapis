@@ -769,7 +769,7 @@ components:
     NetworkPrefix:
       description: |-
         Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline
-        Billing subscription identifier and `billing_status`.
+        Billing subscription identifier and active resource `locks`.
       type: object
       properties:
         id:
@@ -796,9 +796,6 @@ components:
           anyOf:
             - $ref: ./common.yaml#/components/schemas/InternetLineId
             - type: "null"
-        egress_enabled:
-          description: Whether outbound internet routing is currently enabled for this prefix.
-          type: boolean
         state:
           $ref: "#/components/schemas/NetworkPrefixState"
         failure_reason:
@@ -812,11 +809,10 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status for billable prefixes; null for unbilled prefixes.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
+        locks:
+          description: Active concurrency and access locks held on this prefix; empty when unlocked.
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/ResourceLocks
           readOnly: true
         controller_type:
           description: Platform controller kind stewarding this prefix's lifecycle; null when user-controlled.
@@ -848,11 +844,10 @@ components:
         - is_primary
         - source_type
         - internet_line_id
-        - egress_enabled
         - state
         - failure_reason
         - subscription_id
-        - billing_status
+        - locks
         - controller_type
         - controller_id
         - labels

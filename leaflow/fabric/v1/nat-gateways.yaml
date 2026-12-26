@@ -251,9 +251,6 @@ components:
           minimum: 0
         internet_charge_type:
           $ref: ./common.yaml#/components/schemas/InternetChargeType
-        egress_enabled:
-          description: Whether outbound SNAT forwarding is currently enabled.
-          type: boolean
         status:
           $ref: "#/components/schemas/NatGatewayStatus"
         failure_reason:
@@ -267,11 +264,10 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status; null when unbilled.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
+        locks:
+          description: Active concurrency and access locks held on this NAT gateway; empty when unlocked.
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/ResourceLocks
           readOnly: true
         controller_type:
           description: Platform controller kind stewarding this NAT gateway's lifecycle; null when user-controlled.
@@ -298,11 +294,6 @@ components:
             - string
             - "null"
           format: date-time
-        released_at:
-          type:
-            - string
-            - "null"
-          format: date-time
         created_at:
           type: string
           format: date-time
@@ -319,17 +310,15 @@ components:
         - address
         - bandwidth_mbps
         - internet_charge_type
-        - egress_enabled
         - status
         - failure_reason
         - subscription_id
-        - billing_status
+        - locks
         - controller_type
         - controller_id
         - latest_operation
         - labels
         - allocated_at
-        - released_at
         - created_at
         - updated_at
       additionalProperties: false
