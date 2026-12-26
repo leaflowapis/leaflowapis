@@ -764,12 +764,13 @@ components:
         - pending
         - associating
         - active
+        - suspended
         - disassociating
         - failed
     NetworkPrefix:
       description: |-
         Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline
-        Billing subscription identifier and active resource `locks`.
+        Billing subscription identifier.
       type: object
       properties:
         id:
@@ -809,11 +810,6 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        locks:
-          description: Active concurrency and access locks held on this prefix; empty when unlocked.
-          allOf:
-            - $ref: ./common.yaml#/components/schemas/ResourceLocks
-          readOnly: true
         controller_type:
           description: Platform controller kind stewarding this prefix's lifecycle; null when user-controlled.
           type:
@@ -847,7 +843,6 @@ components:
         - state
         - failure_reason
         - subscription_id
-        - locks
         - controller_type
         - controller_id
         - labels

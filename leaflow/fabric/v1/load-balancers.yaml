@@ -386,6 +386,7 @@ components:
       enum:
         - pending
         - available
+        - suspended
         - updating
         - deleting
         - error
@@ -493,11 +494,6 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        locks:
-          description: Active concurrency and access locks held on this load balancer; empty when unlocked.
-          allOf:
-            - $ref: ./common.yaml#/components/schemas/ResourceLocks
-          readOnly: true
         controller_type:
           description: Platform controller kind stewarding this load balancer's lifecycle; null when user-controlled.
           type:
@@ -539,7 +535,6 @@ components:
         - status
         - operating_status
         - subscription_id
-        - locks
         - controller_type
         - controller_id
         - latest_operation

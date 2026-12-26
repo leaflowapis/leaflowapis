@@ -435,6 +435,7 @@ components:
       enum:
         - pending
         - available
+        - suspended
         - associating
         - disassociating
         - updating_bandwidth
@@ -555,11 +556,6 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        locks:
-          description: Active concurrency and access locks held on this floating IP; empty when unlocked.
-          allOf:
-            - $ref: ./common.yaml#/components/schemas/ResourceLocks
-          readOnly: true
         controller_type:
           description: Platform controller kind stewarding this floating IP's lifecycle; null when user-controlled.
           type:
@@ -623,7 +619,6 @@ components:
         - status
         - failure_reason
         - subscription_id
-        - locks
         - controller_type
         - controller_id
         - binding
