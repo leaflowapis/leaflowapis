@@ -25,9 +25,9 @@ components:
     AvailabilityZoneId:
       description: Canonical AvailabilityZone TypeID. UUID text is not accepted.
       type: string
-      minLength: 29
-      maxLength: 29
-      pattern: ^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+      minLength: 31
+      maxLength: 31
+      pattern: ^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
     VolumeTypeId:
       description: Block Storage VolumeType TypeID. UUID text is not accepted.
       type: string
