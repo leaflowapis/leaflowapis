@@ -1,0 +1,322 @@
+paths:
+  /api/v1/virtual-ips:
+    get:
+      operationId: list-virtual-ips
+      summary: List virtual IPs
+      description: Lists reserved private virtual IPv4 addresses in this project.
+      tags:
+        - virtual-ips
+      parameters:
+        - name: region_id
+          in: query
+          description: Only virtual IPs in this region.
+          schema:
+            $ref: ./common.yaml#/components/schemas/RegionId
+        - name: network_id
+          in: query
+          description: Only virtual IPs in this network.
+          schema:
+            $ref: ./common.yaml#/components/schemas/NetworkId
+        - name: subnet_id
+          in: query
+          description: Only virtual IPs in this subnet.
+          schema:
+            $ref: ./common.yaml#/components/schemas/SubnetId
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
+        - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIpListResponseBody"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    post:
+      operationId: create-virtual-ip
+      summary: Create a virtual IP
+      description: |-
+        Reserves a private IPv4 address in a network subnet that can float across ports in the same subnet. The
+        virtual IP starts unbound; call `:bind` to attach it to a port.
+      tags:
+        - virtual-ips
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVirtualIpRequestBody"
+      responses:
+        "202":
+          description: The virtual IP was accepted and is being created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/virtual-ips/{virtualIpId}:
+    parameters:
+      - name: virtualIpId
+        in: path
+        required: true
+        schema:
+          $ref: ./common.yaml#/components/schemas/VirtualIpId
+    get:
+      operationId: get-virtual-ip
+      summary: Retrieve a virtual IP
+      tags:
+        - virtual-ips
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    patch:
+      operationId: update-virtual-ip
+      summary: Update a virtual IP
+      description: Updates descriptive metadata (`name`, `labels`). Refused with 409 `FABRIC_RESOURCE_CONTROLLED` when `controller_type` is non-null.
+      tags:
+        - virtual-ips
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVirtualIpRequestBody"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+    delete:
+      operationId: delete-virtual-ip
+      summary: Delete a virtual IP
+      description: |-
+        Deletes the virtual IP and releases its reserved IPv4 address back to the subnet. Refused while bound to a
+        port (`FABRIC_VIRTUAL_IP_BOUND`) or when `controller_type` is non-null (409 `FABRIC_RESOURCE_CONTROLLED`).
+      tags:
+        - virtual-ips
+      responses:
+        "202":
+          description: Deletion was accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/virtual-ips/{virtualIpId}:bind:
+    parameters:
+      - name: virtualIpId
+        in: path
+        required: true
+        schema:
+          $ref: ./common.yaml#/components/schemas/VirtualIpId
+    post:
+      operationId: bind-virtual-ip
+      summary: Bind a virtual IP to a port
+      description: |-
+        Atomically moves this virtual IP onto the target port in the same subnet. Pass `expected_generation` for
+        optimistic concurrency control during automated failover (`FABRIC_GENERATION_MISMATCH` on mismatch).
+
+        Refused with 409 `FABRIC_RESOURCE_CONTROLLED` when either the virtual IP or the target port has a non-null
+        `controller_type`.
+      tags:
+        - virtual-ips
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BindVirtualIpRequestBody"
+      responses:
+        "200":
+          description: The virtual IP is bound to the target port.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/virtual-ips/{virtualIpId}:unbind:
+    parameters:
+      - name: virtualIpId
+        in: path
+        required: true
+        schema:
+          $ref: ./common.yaml#/components/schemas/VirtualIpId
+    post:
+      operationId: unbind-virtual-ip
+      summary: Unbind a virtual IP from its port
+      description: Detaches this virtual IP from its bound port. Idempotent when already unbound. Refused with 409 `FABRIC_RESOURCE_CONTROLLED` when `controller_type` is non-null.
+      tags:
+        - virtual-ips
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnbindVirtualIpRequestBody"
+      responses:
+        "200":
+          description: The virtual IP is unbound.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualIp"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+components:
+  schemas:
+    VirtualIpStatus:
+      type: string
+      enum:
+        - pending
+        - available
+        - error
+        - deleting
+    VirtualIp:
+      type: object
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/VirtualIpId
+        region_id:
+          $ref: ./common.yaml#/components/schemas/RegionId
+        network_id:
+          $ref: ./common.yaml#/components/schemas/NetworkId
+        subnet_id:
+          $ref: ./common.yaml#/components/schemas/SubnetId
+        name:
+          type: string
+        address:
+          description: Reserved private IPv4 address; null until allocated.
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Ipv4HostAddress
+            - type: "null"
+        bound_port_id:
+          description: Port currently holding this virtual IP; null when unbound.
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/PortId
+            - type: "null"
+        generation:
+          description: Monotonically increasing binding generation incremented on every bind and unbind.
+          type: integer
+          format: int64
+          minimum: 1
+        controller_type:
+          description: Platform controller kind stewarding this virtual IP's lifecycle; null when user-controlled.
+          type:
+            - string
+            - "null"
+          maxLength: 64
+          readOnly: true
+        controller_id:
+          description: Platform controller resource identifier; null when user-controlled.
+          type:
+            - string
+            - "null"
+          maxLength: 128
+          readOnly: true
+        status:
+          $ref: "#/components/schemas/VirtualIpStatus"
+        latest_operation:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/LatestOperation
+            - type: "null"
+        labels:
+          $ref: ./common.yaml#/components/schemas/Labels
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - region_id
+        - network_id
+        - subnet_id
+        - name
+        - address
+        - bound_port_id
+        - generation
+        - controller_type
+        - controller_id
+        - status
+        - latest_operation
+        - labels
+        - created_at
+        - updated_at
+      additionalProperties: false
+    VirtualIpListResponseBody:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VirtualIp"
+        pagination:
+          $ref: ../../type/v1/pagination.yaml#/components/schemas/OffsetPagination
+      required:
+        - items
+        - pagination
+      additionalProperties: false
+    CreateVirtualIpRequestBody:
+      type: object
+      properties:
+        subnet_id:
+          $ref: ./common.yaml#/components/schemas/SubnetId
+        name:
+          type: string
+          maxLength: 128
+        address:
+          description: Optional private IPv4 address within the subnet; allocated automatically when omitted.
+          $ref: ./common.yaml#/components/schemas/Ipv4HostAddress
+        labels:
+          $ref: ./common.yaml#/components/schemas/Labels
+      required:
+        - subnet_id
+      additionalProperties: false
+    UpdateVirtualIpRequestBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        labels:
+          $ref: ./common.yaml#/components/schemas/Labels
+      minProperties: 1
+      additionalProperties: false
+    BindVirtualIpRequestBody:
+      type: object
+      properties:
+        port_id:
+          $ref: ./common.yaml#/components/schemas/PortId
+        expected_generation:
+          description: Optional optimistic concurrency guard matched against `generation`.
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+        - port_id
+      additionalProperties: false
+    UnbindVirtualIpRequestBody:
+      type: object
+      properties:
+        expected_generation:
+          description: Optional optimistic concurrency guard matched against `generation`.
+          type: integer
+          format: int64
+          minimum: 1
+      additionalProperties: false
