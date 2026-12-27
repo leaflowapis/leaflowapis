@@ -167,6 +167,7 @@ components:
       enum:
         - pending
         - available
+        - suspended
         - restoring
         - deleting
         - deleted
@@ -214,12 +215,6 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status; null when unbilled.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
-          readOnly: true
         controller_type:
           description: Platform controller kind stewarding this backup's lifecycle; null when user-controlled.
           type:
@@ -258,7 +253,6 @@ components:
         - status
         - failure_reason
         - subscription_id
-        - billing_status
         - controller_type
         - controller_id
         - latest_operation

@@ -64,17 +64,6 @@ components:
       additionalProperties:
         type: string
         maxLength: 256
-    BillingStatus:
-      description: |-
-        Billing lifecycle status of a billable block storage resource.
-        - `active`: Subscription is active and storage access is enabled.
-        - `suspended`: Access or new attachment is restricted due to billing suspension while data remains retained.
-        - `terminated`: Subscription has been terminated and the resource is pending or has completed reclamation.
-      type: string
-      enum:
-        - active
-        - suspended
-        - terminated
     SaleStatus:
       description: |-
         Commercial availability of a block storage offering.

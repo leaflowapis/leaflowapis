@@ -254,6 +254,7 @@ components:
         - pending
         - available
         - in_use
+        - suspended
         - resizing
         - retyping
         - reverting
@@ -442,12 +443,6 @@ components:
             - "null"
           format: uuid
           readOnly: true
-        billing_status:
-          description: Billing lifecycle status; null when unbilled.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/BillingStatus
-            - type: "null"
-          readOnly: true
         controller_type:
           description: Platform controller kind stewarding this volume's lifecycle; null when user-controlled.
           type:
@@ -490,7 +485,6 @@ components:
         - source_backup_id
         - attachments
         - subscription_id
-        - billing_status
         - controller_type
         - controller_id
         - latest_operation

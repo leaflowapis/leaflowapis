@@ -96,8 +96,6 @@ components:
       $ref: ./common.yaml#/components/schemas/VolumeBackupId
     Labels:
       $ref: ./common.yaml#/components/schemas/Labels
-    BillingStatus:
-      $ref: ./common.yaml#/components/schemas/BillingStatus
     SaleStatus:
       $ref: ./common.yaml#/components/schemas/SaleStatus
     BillingChoice:
