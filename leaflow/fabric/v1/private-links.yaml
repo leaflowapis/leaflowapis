@@ -124,8 +124,8 @@ paths:
             schema:
               $ref: "#/components/schemas/CreatePrivateLinkEndpointRequestBody"
       responses:
-        "202":
-          description: The PrivateLink endpoint was accepted and is being created.
+        "201":
+          description: Created
           content:
             application/json:
               schema:
@@ -184,16 +184,12 @@ paths:
         Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
 
         Refused with 409 `FABRIC_RESOURCE_CONTROLLED` while stewarded by another platform service
-        (`controller_type != null`), or with 409 while another operation runs.
+        (`controller_type != null`).
       tags:
         - private-link-endpoints
       responses:
-        "202":
-          description: Deletion was accepted. The endpoint is `deleting` until removed.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PrivateLinkEndpoint"
+        "204":
+          description: No Content
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
 components:
@@ -285,15 +281,12 @@ components:
       additionalProperties: false
     PrivateLinkEndpointStatus:
       description: |-
-        `pending` or `creating` until provisioned, then `available`. `updating` or `deleting` is shown while an
-        operation runs. `error` means provisioning failed; delete it and create another.
+        `pending` while initializing, `available` when ready to accept traffic, `error` if provisioning failed
+        (delete it and create another), and `deleted` once removed.
       type: string
       enum:
         - pending
-        - creating
         - available
-        - updating
-        - deleting
         - error
         - deleted
     PrivateLinkEndpointListener:
@@ -363,11 +356,6 @@ components:
           readOnly: true
         status:
           $ref: "#/components/schemas/PrivateLinkEndpointStatus"
-        latest_operation:
-          description: Most recent operation started on this endpoint; null when none has been recorded.
-          anyOf:
-            - $ref: ./common.yaml#/components/schemas/LatestOperation
-            - type: "null"
         labels:
           $ref: ./common.yaml#/components/schemas/Labels
         created_at:
@@ -389,7 +377,6 @@ components:
         - controller_type
         - controller_id
         - status
-        - latest_operation
         - labels
         - created_at
         - updated_at
