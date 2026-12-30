@@ -352,11 +352,69 @@ paths:
           description: No Content
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/file-systems/{fileSystemId}/access-points/{accessPointId}/file-sessions:
+    post:
+      summary: Create a short-lived file access session
+      description: Authorizes a single operation class at the regional HTTPS gateway for this access point.
+      operationId: create-file-session
+      tags:
+        - AccessPoints
+      parameters:
+        - name: fileSystemId
+          in: path
+          required: true
+          description: File system TypeID.
+          schema:
+            $ref: "#/components/schemas/FileSystemId"
+        - name: accessPointId
+          in: path
+          required: true
+          description: Access point TypeID.
+          schema:
+            $ref: "#/components/schemas/AccessPointId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFileSessionBody"
+      responses:
+        "200":
+          description: Short-lived regional credentials. Never cache this response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSession"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
 components:
   securitySchemes:
     bearerAuth:
       $ref: ../../type/v1/security.yaml#/components/securitySchemes/ScopedToken
   schemas:
+    CreateFileSessionBody:
+      type: object
+      required: [operation]
+      properties:
+        operation:
+          type: string
+          enum: [browse, download, write, delete]
+    FileSession:
+      type: object
+      required: [endpoint, token, expires_at]
+      properties:
+        endpoint:
+          type: string
+        token:
+          type: string
+        reference_price:
+          description: Current reference amount for one GiB of public download traffic.
+          type: string
+        currency:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
     RegionId:
       description: Canonical Region TypeID from Location. UUID text is not accepted.
       type: string
