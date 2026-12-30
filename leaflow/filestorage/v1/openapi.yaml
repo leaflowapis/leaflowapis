@@ -387,11 +387,112 @@ paths:
                 $ref: "#/components/schemas/FileSession"
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/file-systems/{fileSystemId}/mount-targets/{mountTargetId}/mount-sessions:
+    post:
+      summary: Authorize or renew an NFS mount session
+      description: Submit a fresh certificate request for one access point. Keep the private key on the mounting device. Renewal retains the original access scope.
+      operationId: issue-mount-session
+      tags: [MountTargets]
+      parameters:
+        - name: fileSystemId
+          in: path
+          required: true
+          description: File system TypeID.
+          schema:
+            $ref: "#/components/schemas/FileSystemId"
+        - name: mountTargetId
+          in: path
+          required: true
+          description: Mount target TypeID.
+          schema:
+            $ref: "#/components/schemas/MountTargetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueMountSessionBody"
+      responses:
+        "200":
+          description: A short-lived client certificate and the authorized mount location.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MountSession"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/mount-sessions/{mountSessionId}:
+    delete:
+      summary: Revoke an NFS mount session
+      description: Stop renewals and request termination of open connections.
+      operationId: revoke-mount-session
+      tags: [MountTargets]
+      parameters:
+        - name: mountSessionId
+          in: path
+          required: true
+          description: Mount session TypeID.
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Revocation accepted.
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
 components:
   securitySchemes:
     bearerAuth:
       $ref: ../../type/v1/security.yaml#/components/securitySchemes/ScopedToken
   schemas:
+    IssueMountSessionBody:
+      type: object
+      additionalProperties: false
+      required: [access_point_id, subject, read_only, certificate_request]
+      properties:
+        access_point_id:
+          $ref: "#/components/schemas/AccessPointId"
+        subject:
+          description: Workload reference for auditing. Authorization comes from the authenticated caller.
+          type: string
+          minLength: 1
+          maxLength: 256
+        read_only:
+          type: boolean
+        certificate_request:
+          description: PEM encoded P-256 PKCS#10 signing request.
+          type: string
+          maxLength: 8192
+        session_id:
+          description: Supply only when renewing a session.
+          type: string
+    MountSession:
+      type: object
+      required: [id, binding_id, binding_revision, sequence, address, server_name, export_path, certificate, renew_at, expires_at]
+      properties:
+        id:
+          type: string
+        binding_id:
+          type: string
+        binding_revision:
+          type: integer
+          format: int64
+        sequence:
+          type: integer
+          format: int64
+        address:
+          type: string
+        server_name:
+          type: string
+        export_path:
+          type: string
+        certificate:
+          type: string
+        renew_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
     CreateFileSessionBody:
       type: object
       required: [operation]
