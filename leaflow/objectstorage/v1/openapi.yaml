@@ -137,6 +137,75 @@ paths:
           description: No Content
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/buckets/{bucketId}/file-sessions/read:
+    post:
+      summary: Authorize regional object read operations
+      description: Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+      operationId: create-file-read-session
+      tags:
+        - Buckets
+      parameters:
+        - name: bucketId
+          in: path
+          required: true
+          description: Bucket TypeID.
+          schema:
+            $ref: "#/components/schemas/BucketId"
+      responses:
+        "200":
+          description: Regional file session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSession"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/buckets/{bucketId}/file-sessions/write:
+    post:
+      summary: Authorize regional object write operations
+      description: Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+      operationId: create-file-write-session
+      tags:
+        - Buckets
+      parameters:
+        - name: bucketId
+          in: path
+          required: true
+          description: Bucket TypeID.
+          schema:
+            $ref: "#/components/schemas/BucketId"
+      responses:
+        "200":
+          description: Regional file session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSession"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
+  /api/v1/buckets/{bucketId}/file-sessions/delete:
+    post:
+      summary: Authorize regional object delete operations
+      description: Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+      operationId: create-file-delete-session
+      tags:
+        - Buckets
+      parameters:
+        - name: bucketId
+          in: path
+          required: true
+          description: Bucket TypeID.
+          schema:
+            $ref: "#/components/schemas/BucketId"
+      responses:
+        "200":
+          description: Regional file session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSession"
+        default:
+          $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/access-keys:
     get:
       summary: List access keys
@@ -262,6 +331,21 @@ components:
       minLength: 33
       maxLength: 33
       pattern: ^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+    FileSession:
+      type: object
+      description: Short-lived authorization for the regional file endpoint.
+      required: [endpoint, token, expires_at]
+      properties:
+        endpoint:
+          type: string
+          description: HTTPS regional file endpoint.
+        token:
+          type: string
+          description: Bearer credential for the requested operations.
+        expires_at:
+          type: string
+          format: date-time
+          description: Expiration time.
     BucketId:
       description: Object Store Bucket TypeID. UUID text is not accepted.
       type: string
