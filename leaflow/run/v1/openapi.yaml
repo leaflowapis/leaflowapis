@@ -6330,6 +6330,7 @@ components:
           minimum: 0
           default: 0
     PortForward:
+      description: A forwarding rule. Poll by ID while pending or allocated. Use public_endpoint once the listener is active.
       type: object
       additionalProperties: true
       required:
@@ -6337,9 +6338,6 @@ components:
       - project_id
       - owner_resource_id
       - region_code
-      - ip_pool_id
-      - public_ip
-      - public_port
       - target_port
       - lb_strategy
       - endpoint_count
@@ -6360,13 +6358,12 @@ components:
           type: string
         region_code:
           type: string
-        ip_pool_id:
-          type: string
         public_ip:
           type: string
         public_port:
           type: integer
         public_endpoint:
+          description: Public host and port, available after the first successful activation.
           type: string
         target_port:
           type: integer
@@ -6391,6 +6388,7 @@ components:
           type: boolean
         status:
           type: string
+          description: Pending while synchronizing, allocated while awaiting first activation, active once applied, or suspended.
         bytes_in:
           type: integer
           format: int64
@@ -6415,62 +6413,59 @@ components:
             $ref: '#/components/schemas/PortForward'
     CreatePortForwardRequest:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required:
+      - target_type
+      - target_id
       - target_port
       properties:
         target_type:
           type: string
-          description: Target resource type when used through the collection endpoint.
           enum:
           - agent
           - application
-          - app
-          - service
           - pod
-          - replica
-          - container
         target_id:
           type: string
-          description: Target resource identifier when used through the collection endpoint.
-        ip_pool_id:
-          type: string
-          description: Optional IP pool identifier.
+          minLength: 1
         target_port:
           type: integer
           minimum: 1
           maximum: 65535
+        allowed_cidrs:
+          type: array
+          items:
+            type: string
+        tcp_only:
+          type: boolean
+          default: false
         lb_strategy:
           type: string
           enum:
           - p2c
           - wrr
           default: p2c
-        preferred_port:
-          type: integer
-          minimum: 1
-          maximum: 65535
     BindPortForwardRequest:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
-        ip_pool_id:
-          type: string
-          description: Optional IP pool identifier.
         target_port:
           type: integer
           minimum: 1
           maximum: 65535
+        allowed_cidrs:
+          type: array
+          items:
+            type: string
+        tcp_only:
+          type: boolean
+          default: false
         lb_strategy:
           type: string
           enum:
           - p2c
           - wrr
           default: p2c
-        preferred_port:
-          type: integer
-          minimum: 1
-          maximum: 65535
     MCPServer:
       type: object
       additionalProperties: true
@@ -8445,7 +8440,7 @@ components:
           type: string
     UpdatePortForwardRequest:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         target_port:
           type: integer
