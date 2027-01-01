@@ -1,0 +1,342 @@
+openapi: 3.2.1
+info:
+  title: Leaflow Resource Manager
+  version: 1.0.0
+  description: |-
+    A directory of resources visible in the scoped project. Use the product's own ID:
+    for example, an ins_ TypeID for a Compute instance or a UUID for a DNS credential.
+    Resource names (LRNs) are derived addresses. Product APIs supply details and operations.
+    Region and availability zone identifiers reference the existing Location catalog.
+servers:
+  - url: https://resourcemanager.leaflow.cloud
+security:
+  - scopedTokenAuth: []
+paths:
+  /v1/resources/{type}/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Type"
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: get-resource-metadata
+      summary: Read current metadata by type and product ID
+      parameters:
+        - $ref: "#/components/parameters/Fields"
+      responses:
+        "200":
+          $ref: "#/components/responses/Metadata"
+        default:
+          $ref: "../../type/v1/error.yaml#/components/responses/Error"
+    patch:
+      operationId: update-resource-metadata
+      summary: Update the display name, labels or annotations
+      description: |-
+        Supply the version from the last read and at least one editable field. Each supplied map
+        replaces the entire map. An empty map clears it. Omitted fields are unchanged.
+        A version conflict returns 409 RESOURCEMANAGER_RESOURCE_VERSION_CONFLICT. Read again before merging.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateResourceMetadataRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Metadata"
+        default:
+          $ref: "../../type/v1/error.yaml#/components/responses/Error"
+  /v1/resources:
+    query:
+      operationId: search-resources
+      summary: List or filter resource metadata in the current project
+      parameters:
+        - $ref: "#/components/parameters/Fields"
+      description: |-
+        Send {} to browse without filters. Fields combine with AND, alternatives within a list with OR.
+        For exact matches, supply ids with one resource type or lrns across types. Omit both to browse.
+        Missing and inaccessible resources are omitted. Repeated keys match a resource only once.
+        Each item has the same visible metadata as GET. Match items by type and ID, not input order.
+        All label pairs match exactly. The name filter uses the mutable display name.
+        A region includes resources in its zones. Omit location filters to include global resources.
+        Results are ordered by creation time, service, local type and exact product ID, all descending.
+        Pages can be short or empty. Continue until next_cursor is null.
+        Use the same filters for subsequent pages. A cursor does not freeze updates or grants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchResourcesRequest"
+            examples:
+              byIdsAndLabel:
+                value:
+                  resource_types: ["compute:instance"]
+                  ids: [ins_01jgnkd09tfgrr28rj6hb7h6nw, ins_01jgnkd09tfgrr28rj6hb7h6nx]
+                  labels: { env: prod }
+              byLrn:
+                value:
+                  lrns:
+                    - "lrn:leaflow:compute:hk-tp-1:01942b36-813a-7c31-8123-123456789a01:instance/ins_01jgnkd09tfgrr28rj6hb7h6nw"
+                    - "lrn:leaflow:dns::01942b36-813a-7c31-8123-123456789a01:credential/01942b36-813a-7c31-8123-123456789abd"
+      responses:
+        "200":
+          description: A page of visible resource metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResourcesResponse"
+        default:
+          $ref: "../../type/v1/error.yaml#/components/responses/Error"
+  /v1/resources/{type}/{id}/relations:
+    parameters:
+      - $ref: "#/components/parameters/Type"
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: list-resource-relations
+      summary: Browse one hop of visible relationships
+      description: Directions are relative to the requested resource. Hidden endpoints are omitted. Use the product API to request deletion.
+      parameters:
+        - name: direction
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Direction"
+        - $ref: "../../type/v1/pagination.yaml#/components/parameters/Cursor"
+        - $ref: "../../type/v1/pagination.yaml#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Visible relationships from the directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListResourceRelationsResponse"
+        default:
+          $ref: "../../type/v1/error.yaml#/components/responses/Error"
+components:
+  securitySchemes:
+    scopedTokenAuth:
+      $ref: "../../type/v1/security.yaml#/components/securitySchemes/ScopedToken"
+  parameters:
+    Fields:
+      in: query
+      name: fields
+      description: |-
+        Comma-separated top-level metadata fields for GET or for each item in QUERY.
+        Omit or use * alone for all visible fields. type, id and lrn are always included.
+        Use type,id,lrn for identities only. Pagination, matching and order are unaffected.
+        Empty, duplicate, unknown or nested fields and mixed wildcards return 400 RESOURCEMANAGER_INVALID_FIELDS.
+      style: form
+      explode: false
+      schema:
+        type: array
+        minItems: 1
+        maxItems: 11
+        uniqueItems: true
+        items:
+          $ref: "#/components/schemas/MetadataField"
+        if:
+          contains: { const: "*" }
+        then:
+          maxItems: 1
+      example: [name, labels]
+    Type:
+      in: path
+      name: type
+      required: true
+      schema:
+        $ref: "#/components/schemas/ResourceType"
+    Id:
+      in: path
+      name: id
+      required: true
+      schema:
+        $ref: "#/components/schemas/ProductId"
+  responses:
+    Metadata:
+      description: Current metadata
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ResourceMetadata"
+  schemas:
+    MetadataField:
+      type: string
+      enum:
+        [
+          type,
+          id,
+          lrn,
+          name,
+          labels,
+          annotations,
+          owner_references,
+          region_id,
+          availability_zone_id,
+          created_at,
+          version,
+          "*",
+        ]
+    ResourceType:
+      type: string
+      description: The service and local type, for example compute:instance.
+      maxLength: 129
+      pattern: "^[a-z][a-z0-9_]{0,63}:[a-z][a-z0-9_]{0,63}$"
+    ProductId:
+      type: string
+      description: Exact case-sensitive ID accepted by the product. Do not decode or infer the type from it.
+      minLength: 1
+      maxLength: 128
+      pattern: "^[A-Za-z0-9_-]+$"
+    Lrn:
+      type: string
+      description: Canonical Leaflow Resource Name. The region segment is empty for global resources.
+      pattern: "^lrn:[a-z0-9-]+:[a-z][a-z0-9_]{0,63}:[a-z0-9-]*:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[a-z][a-z0-9_]{0,63}/[A-Za-z0-9_-]{1,128}$"
+      maxLength: 512
+    ResourceIdentity:
+      type: object
+      additionalProperties: false
+      required: [type, id, lrn]
+      properties:
+        type:
+          $ref: "#/components/schemas/ResourceType"
+        id:
+          $ref: "#/components/schemas/ProductId"
+        lrn:
+          $ref: "#/components/schemas/Lrn"
+    ResourceLabels:
+      description: Case-sensitive keys of 1 to 63 characters without colons, whitespace or control characters.
+      type: object
+      maxProperties: 20
+      additionalProperties: { type: string, maxLength: 63 }
+    Annotations:
+      description: Non-searchable notes. The entire map is limited to 32 KiB of compact UTF-8 JSON. Do not store secrets.
+      type: object
+      maxProperties: 32
+      additionalProperties: { type: string, maxLength: 4096 }
+    OwnerReference:
+      type: object
+      additionalProperties: false
+      required: [owner, controller]
+      properties:
+        owner:
+          $ref: "#/components/schemas/ResourceIdentity"
+        controller:
+          type: boolean
+          description: The owner controls the dependent's lifecycle.
+    ResourceMetadata:
+      type: object
+      additionalProperties: false
+      description: |-
+        Identity is always present. Full reads and PATCH include name, labels, annotations,
+        owner_references, created_at, version and applicable location IDs. A projection omits
+        unselected fields. Selected empty maps and lists are returned as {} and [].
+      required: [type, id, lrn]
+      properties:
+        type:
+          $ref: "#/components/schemas/ResourceType"
+        id:
+          $ref: "#/components/schemas/ProductId"
+        lrn:
+          $ref: "#/components/schemas/Lrn"
+        created_at: { type: string, format: date-time }
+        region_id:
+          $ref: "../../location/v1/common.yaml#/components/schemas/RegionId"
+        availability_zone_id:
+          $ref: "../../location/v1/common.yaml#/components/schemas/AvailabilityZoneId"
+        version:
+          type: string
+          description: Opaque concurrency token for this resource's metadata.
+        name: { type: string, maxLength: 255, description: Mutable non-unique display name. }
+        labels:
+          $ref: "#/components/schemas/ResourceLabels"
+        annotations:
+          $ref: "#/components/schemas/Annotations"
+        owner_references:
+          description: Visible owners only. An empty list says nothing about permission to delete.
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerReference"
+    UpdateResourceMetadataRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      minProperties: 2
+      properties:
+        version: { type: string, minLength: 1 }
+        name: { type: string, maxLength: 255 }
+        labels:
+          $ref: "#/components/schemas/ResourceLabels"
+        annotations:
+          $ref: "#/components/schemas/Annotations"
+    SearchResourcesRequest:
+      type: object
+      additionalProperties: false
+      if:
+        required: [ids]
+      then:
+        required: [resource_types]
+        properties:
+          resource_types: { maxItems: 1 }
+        not:
+          required: [lrns]
+      properties:
+        ids:
+          description: Product IDs in exactly one resource_types entry. Cannot be combined with lrns.
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/ProductId"
+        lrns:
+          description: Exact LRNs in the scoped project, possibly across types. Cannot be combined with ids.
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Lrn"
+        resource_types:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            $ref: "#/components/schemas/ResourceType"
+        name: { type: string, maxLength: 255, description: Exact display name. }
+        labels:
+          $ref: "#/components/schemas/ResourceLabels"
+        region_id:
+          $ref: "../../location/v1/common.yaml#/components/schemas/RegionId"
+        availability_zone_id:
+          $ref: "../../location/v1/common.yaml#/components/schemas/AvailabilityZoneId"
+        limit: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        cursor: { type: string, minLength: 1, maxLength: 1024 }
+    SearchResourcesResponse:
+      type: object
+      additionalProperties: false
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResourceMetadata"
+        pagination:
+          $ref: "../../type/v1/pagination.yaml#/components/schemas/CursorPagination"
+    Direction:
+      type: string
+      enum: [owned_by, owns, uses, used_by]
+    ResourceRelation:
+      type: object
+      additionalProperties: false
+      required: [other]
+      properties:
+        other:
+          $ref: "#/components/schemas/ResourceIdentity"
+    ListResourceRelationsResponse:
+      type: object
+      additionalProperties: false
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResourceRelation"
+        pagination:
+          $ref: "../../type/v1/pagination.yaml#/components/schemas/CursorPagination"
