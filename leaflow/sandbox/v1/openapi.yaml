@@ -11,15 +11,22 @@ info:
     Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
     nor headers carry a `project_id`; the current project is determined by the token.
 
-    For direct programmatic sandbox creation and execution via the E2B-compatible regional API
-    endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
-    and pass it as `X-API-Key`.
+    ## Regional runtime
+
+    The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+    and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+    one region. To use another region, create a separate key.
+
+    For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+    region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+    If the region or its address is missing, refresh the region list before connecting.
+    Do not send the project bearer token to the runtime.
 
     ## Resource Identifiers
 
     - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
       such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
-    - Regions use Compute region identifiers (`region_...`).
+    - Regions use Sandbox region identifiers (`region_...`).
     - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
 servers:
   - url: https://sandbox.leaflow.cloud
@@ -32,11 +39,11 @@ tags:
   - name: Enablement
     description: Activate, inspect, and deactivate Sandbox for the current project
   - name: Sandboxes
-    description: Create, inspect, pause, resume, extend, execute commands in, and delete sandboxes
+    description: Manage sandbox lifecycles and issue short-lived access tokens
   - name: Templates
     description: Browse public templates and manage project-private templates
   - name: API Keys
-    description: Manage project API keys for the E2B-compatible regional API
+    description: Manage region-bound project API keys for the sandbox runtime
   - name: Usage
     description: Inspect project compute, paused storage, and egress usage summaries
 paths:
@@ -97,12 +104,6 @@ paths:
       x-leaflow-console-only: true
       tags:
         - Enablement
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EnableSandboxRequest"
       responses:
         "202":
           description: Accepted
@@ -290,8 +291,8 @@ paths:
     post:
       summary: Issue a short-lived sandbox data-plane access token
       description: |-
-        Mints a short-lived signed ticket bound to this project, region, sandbox, and optional port
-        allow-list for direct browser or client access to exposed sandbox services.
+        Mints a short-lived signed ticket bound to this project, region, sandbox, and a single purpose.
+        Send only this ticket to the regional endpoint. Port restrictions apply to traffic tickets.
       operationId: issue-sandbox-access-token
       tags:
         - Sandboxes
@@ -310,33 +311,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SandboxAccessTokenResource"
-        default:
-          $ref: ../../type/v1/error.yaml#/components/responses/Error
-  /api/v1/sandboxes/{sandboxId}:exec:
-    post:
-      summary: Execute a bounded non-interactive command inside a running sandbox
-      description: |-
-        Convenience endpoint for quick console verification and non-interactive commands. Execution
-        timeout is capped at 60 seconds and combined stdout/stderr output is truncated at 1 MiB.
-        Command arguments and output are never written to audit or service logs.
-      operationId: exec-sandbox-command
-      tags:
-        - Sandboxes
-      parameters:
-        - $ref: "#/components/parameters/SandboxId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ExecSandboxRequest"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ExecSandboxResponse"
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
   /api/v1/templates:
@@ -511,15 +485,26 @@ paths:
   /api/v1/api-keys:
     get:
       summary: List project Sandbox API keys
+      description: Filter by `region_id` to list keys for one region. Omit it to include all regions.
       operationId: list-api-keys
       tags:
         - API Keys
       parameters:
+        - name: region_id
+          in: query
+          required: false
+          description: Region.id (`region_...`) the key is bound to.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            pattern: "\\S"
         - name: status
           in: query
           required: false
           schema:
             $ref: "#/components/schemas/ApiKeyStatus"
+        - $ref: "#/components/parameters/Query"
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/Page
         - $ref: ../../type/v1/pagination.yaml#/components/parameters/PageSize
       responses:
@@ -532,10 +517,10 @@ paths:
         default:
           $ref: ../../type/v1/error.yaml#/components/responses/Error
     post:
-      summary: Create a project Sandbox API key
+      summary: Create a Sandbox API key for one region
       description: |-
-        Creates a new API key for the E2B-compatible regional API. The plaintext `secret` is
-        returned only once in this creation response and cannot be retrieved again.
+        Use the selected region's `id` from `GET /api/v1/regions`. Save the returned `secret`
+        at creation time. For E2B clients, pair it with the same region's `domain` as `E2B_DOMAIN`.
       operationId: create-api-key
       tags:
         - API Keys
@@ -689,7 +674,7 @@ components:
       type: string
       enum:
         - available
-        - maintenance
+        - draining
         - unavailable
     Region:
       type: object
@@ -697,7 +682,7 @@ components:
       properties:
         id:
           type: string
-          description: Compute region identifier (`region_...`).
+          description: Region identifier (`region_...`) used when creating a Sandbox API key.
         code:
           type: string
         name:
@@ -706,13 +691,13 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/RegionStatus"
-        e2b_api_url:
+        endpoint:
           type: string
           format: uri
-          description: Base URL for E2B SDK and direct regional sandbox API calls.
-        sandbox_domain:
+          description: Regional runtime base URL (`https://api.{domain}`) for direct HTTP requests.
+        domain:
           type: string
-          description: Dedicated domain used for exposed sandbox ports (`{port}-{sandboxId}.{sandbox_domain}`).
+          description: Bare host for `E2B_DOMAIN` and exposed ports (`{port}-{sandboxId}.{domain}`).
         default_idle_timeout_seconds:
           type: integer
           format: int32
@@ -731,8 +716,6 @@ components:
         - name
         - country_code
         - status
-        - e2b_api_url
-        - sandbox_domain
         - default_idle_timeout_seconds
         - max_lifetime_seconds
         - paused_retention_seconds
@@ -895,16 +878,6 @@ components:
           $ref: "#/components/schemas/Enablement"
       required:
         - enablement
-    EnableSandboxRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        return_url:
-          type: string
-          format: uri
-        cancel_url:
-          type: string
-          format: uri
     SandboxStatus:
       type: string
       enum:
@@ -916,18 +889,6 @@ components:
         - stopping
         - stopped
         - failed
-    SandboxStopReason:
-      type: string
-      enum:
-        - user_killed
-        - timeout
-        - idle_timeout
-        - max_lifetime
-        - quota_exceeded
-        - billing_suspended
-        - admin_terminated
-        - node_failed
-        - create_failed
     EgressPolicy:
       type: string
       enum:
@@ -954,9 +915,16 @@ components:
         status:
           $ref: "#/components/schemas/SandboxStatus"
         stop_reason:
-          anyOf:
-            - $ref: "#/components/schemas/SandboxStopReason"
-            - type: "null"
+          type:
+            - string
+            - "null"
+          description: |-
+            Why the sandbox stopped. Common values include `user_killed`, `timeout`,
+            `idle_timeout`, `max_lifetime`, `quota_exceeded`, `billing_suspended`,
+            `billing_terminated`, `admin_terminated`, `project_deleted`, `reconciled`,
+            `node_failed`, `create_failed`, `template_build_missing`, and `no_capacity`.
+            Operator terminations may include a detail suffix, for example
+            `admin_terminated:<reason>`.
         vcpu:
           type: integer
           format: int32
@@ -971,7 +939,7 @@ components:
           minimum: 1
         exposed_ports:
           type: array
-          description: "TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<sandbox_domain>), snapshotted from the template at creation time."
+          description: "TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<domain>), snapshotted from the template at creation time."
           items:
             type: integer
             format: int32
@@ -979,9 +947,9 @@ components:
             maximum: 65535
         egress_policy:
           $ref: "#/components/schemas/EgressPolicy"
-        sandbox_domain:
+        domain:
           type: string
-        e2b_api_url:
+        endpoint:
           type: string
           format: uri
         metadata:
@@ -1045,8 +1013,6 @@ components:
         - memory_mib
         - disk_gib
         - egress_policy
-        - sandbox_domain
-        - e2b_api_url
         - metadata
         - timeout_seconds
         - idle_timeout_seconds
@@ -1093,6 +1059,18 @@ components:
           minLength: 1
           maxLength: 64
           description: Template identifier (`sbxtpl_...`) or alias (for example, `base` or `code`).
+        vcpu:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 32
+          description: Online vCPUs. Defaults to the template value. A fixed template accepts only its default.
+        memory_mib:
+          type: integer
+          format: int64
+          minimum: 256
+          maximum: 65536
+          description: Total memory in MiB. Defaults to the template value and can grow in 128 MiB steps up to the template maximum.
         timeout_seconds:
           type: integer
           format: int32
@@ -1121,6 +1099,21 @@ components:
       type: object
       additionalProperties: false
       properties:
+        vcpu:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 32
+          description: Online vCPUs after resume. Defaults to the paused count, subject to the project limit.
+        memory_mib:
+          type: integer
+          format: int64
+          minimum: 256
+          maximum: 65536
+          description: Target memory in MiB. A memory restore may retain more than requested. The response reports the effective size.
+        memory:
+          type: boolean
+          description: Restore the saved process state when available. Set false to boot from the saved filesystem and discard process state.
         timeout_seconds:
           type: integer
           format: int32
@@ -1141,6 +1134,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        purpose:
+          type: string
+          enum: [traffic, files, exec]
+          default: traffic
+          description: Authorize application traffic, read-only file access or command execution.
         ports:
           type: array
           maxItems: 16
@@ -1158,6 +1156,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        endpoint:
+          type: string
+          format: uri
+          description: Regional runtime API origin for this sandbox.
         token:
           type: string
         expires_at:
@@ -1184,51 +1186,6 @@ components:
           $ref: "#/components/schemas/SandboxAccessToken"
       required:
         - access_token
-    ExecSandboxRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        command:
-          type: string
-          minLength: 1
-          maxLength: 8192
-        cwd:
-          type: string
-          maxLength: 512
-        user:
-          type: string
-          description: "Optional POSIX username to execute the command as (e.g., user or root). Defaults to user when omitted."
-          maxLength: 32
-          pattern: "^[a-z_][a-z0-9_-]{0,31}$"
-        timeout_seconds:
-          type: integer
-          format: int32
-          minimum: 1
-          maximum: 60
-      required:
-        - command
-    ExecSandboxResponse:
-      type: object
-      additionalProperties: false
-      properties:
-        exit_code:
-          type: integer
-          format: int32
-        stdout:
-          type: string
-        stderr:
-          type: string
-        duration_ms:
-          type: integer
-          format: int64
-        truncated:
-          type: boolean
-      required:
-        - exit_code
-        - stdout
-        - stderr
-        - duration_ms
-        - truncated
     TemplateVisibility:
       type: string
       enum:
@@ -1290,6 +1247,18 @@ components:
           type: integer
           format: int64
           minimum: 128
+        max_vcpu:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 32
+          description: Maximum vCPUs, at least vcpu and either 1 or even. Omit for fixed CPU sizing.
+        max_memory_mib:
+          type: integer
+          format: int64
+          minimum: 256
+          maximum: 65536
+          description: Maximum memory in MiB, from memory_mib to four times that value in 128 MiB steps. Omit for fixed memory.
         disk_gib:
           type: integer
           format: int64
@@ -1299,6 +1268,16 @@ components:
           items:
             type: integer
             format: int32
+        start_command:
+          type:
+            - string
+            - "null"
+          description: Optional command executed when the sandbox starts.
+        ready_command:
+          type:
+            - string
+            - "null"
+          description: Optional command used to check template readiness.
         readiness_port:
           type:
             - integer
@@ -1559,6 +1538,18 @@ components:
           format: int64
           minimum: 256
           maximum: 32768
+        max_vcpu:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 16
+          description: Maximum vCPUs, at least vcpu and either 1 or even. Omit for fixed CPU sizing.
+        max_memory_mib:
+          type: integer
+          format: int64
+          minimum: 256
+          maximum: 32768
+          description: Maximum memory in MiB, from memory_mib to four times that value in 128 MiB steps. Omit for fixed memory.
         disk_gib:
           type: integer
           format: int64
@@ -1572,6 +1563,18 @@ components:
             format: int32
             minimum: 1
             maximum: 65535
+        start_command:
+          type:
+            - string
+            - "null"
+          maxLength: 2048
+          description: Optional command executed when the sandbox starts.
+        ready_command:
+          type:
+            - string
+            - "null"
+          maxLength: 2048
+          description: Optional command used to check template readiness.
         readiness_port:
           type:
             - integer
@@ -1623,6 +1626,9 @@ components:
         project_id:
           type: string
           format: uuid
+        region_id:
+          type: string
+          description: Immutable Region.id for this key. A missing value does not grant cross-region access.
         name:
           type: string
         key_prefix:
@@ -1689,6 +1695,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        region_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: "\\S"
+          description: Selected Region.id (`region_...`). The binding cannot be changed.
         name:
           type: string
           minLength: 1
@@ -1699,6 +1711,7 @@ components:
             - "null"
           format: date-time
       required:
+        - region_id
         - name
     CreateApiKeyResponse:
       type: object
@@ -1708,7 +1721,7 @@ components:
           $ref: "#/components/schemas/ApiKey"
         secret:
           type: string
-          description: Full API key secret (`sbx_live_...`). Returned only at creation time.
+          description: One-time secret for `E2B_API_KEY` or the regional `X-API-Key` header.
       required:
         - api_key
         - secret
